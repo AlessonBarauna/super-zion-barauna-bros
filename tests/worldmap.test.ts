@@ -66,3 +66,17 @@ describe('mapa de mundos', () => {
     expect(d.stars).toEqual({ '1-1': 3, '1-2': 0 });
   });
 });
+
+import { mapNodePosition } from '../src/systems/worldMap';
+describe('layout do mapa', () => {
+  it('trilha em serpentina: fases seguidas ficam próximas e não se sobrepõem', () => {
+    const pts: Array<{ x: number; y: number }> = [];
+    for (let w = 1; w <= 8; w++) for (let s = 1; s <= 4; s++) pts.push(mapNodePosition(w, s));
+    for (let i = 1; i < pts.length; i++) {
+      const d = Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y);
+      expect(d).toBeLessThan(330);
+    }
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) expect(Math.hypot(pts[i]!.x - pts[j]!.x, pts[i]!.y - pts[j]!.y)).toBeGreaterThan(60);
+    expect(Math.max(...pts.map((p) => p.x))).toBeLessThan(1280);
+  });
+});

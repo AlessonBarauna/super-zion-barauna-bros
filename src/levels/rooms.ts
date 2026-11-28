@@ -147,8 +147,8 @@ const CAVE_LAYOUTS: Layout[] = [
 export const CAVE_LAYOUT_COUNT = CAVE_LAYOUTS.length;
 
 /** `seq` = posição da fase no jogo (0..23): cada fase cai num desenho/variação diferente. */
-export function caveRoom(x0: number, returnTo: TilePoint, seq = 0): RoomKit {
-  const room: RoomSpec = { x: x0, w: ROOM_W, kind: 'caverna' };
+export function caveRoom(x0: number, returnTo: TilePoint, seq = 0, kind: 'caverna' | 'ceu' = 'caverna'): RoomKit {
+  const room: RoomSpec = { x: x0, w: ROOM_W, kind };
   const c = (dx: number): number => x0 + dx;
   const part = CAVE_LAYOUTS[seq % CAVE_LAYOUTS.length]!(c, Math.floor(seq / CAVE_LAYOUTS.length) % 3);
   return {
