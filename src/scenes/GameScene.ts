@@ -17,7 +17,7 @@ import { worldInfo } from '../levels/generator';
 import { CHARACTERS } from '../entities/characters/characters';
 import { Player } from '../entities/characters/Player';
 import { buildLevel, type BuiltLevel, type CheckpointObject, type WarpPoint, type SpringObject } from '../game/LevelBuilder';
-import { DEPTH, GAME_HEIGHT, GAME_WIDTH, PALETTE, PX, SCENE_KEYS, TILE } from '../game/constants';
+import { HEADROOM, DEPTH, GAME_HEIGHT, GAME_WIDTH, PALETTE, PX, SCENE_KEYS, TILE } from '../game/constants';
 import { saveManager } from '../game/saveStore';
 import { FIRST_LEVEL_ID, LEVELS, nextLevelId } from '../levels';
 import { computeStars } from '../systems/worldMap';
@@ -148,7 +148,7 @@ export class GameScene extends Phaser.Scene {
 
     const worldW = this.level.widthTiles * TILE;
     const worldH = this.level.heightTiles * TILE;
-    this.physics.world.setBounds(0, 0, worldW, worldH, true, true, true, false);
+    this.physics.world.setBounds(0, -HEADROOM, worldW, worldH + HEADROOM, true, true, true, false);
 
     const theme = worldInfo(this.level.world);
     this.bg = new ParallaxBackground(this, layersForTheme(this.level.theme));
@@ -320,9 +320,9 @@ export class GameScene extends Phaser.Scene {
     // A câmera segue um ponto invisível: o jogador (solo) ou o meio entre os dois (cooperativo).
     this.camTarget = this.add.zone(this.player.x, GAME_HEIGHT / 2, 1, 1);
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, (this.level.mainWidthTiles ?? this.level.widthTiles) * TILE, worldH);
+    cam.setBounds(0, -HEADROOM, (this.level.mainWidthTiles ?? this.level.widthTiles) * TILE, worldH + HEADROOM);
     cam.setBackgroundColor('#6EC3F0');
-    cam.startFollow(this.camTarget, true, 0.12, 1);
+    cam.startFollow(this.camTarget, true, 0.12, 0.2);
     cam.setScroll(0, 0);
     cam.fadeIn(350, 16, 32, 44);
 
@@ -451,14 +451,20 @@ export class GameScene extends Phaser.Scene {
     const x0 = room ? room.x * TILE : 0;
     const x1 = room ? (room.x + room.w) * TILE : (this.level.mainWidthTiles ?? this.level.widthTiles) * TILE;
     const cam = this.cameras.main;
-    cam.setBounds(x0, 0, x1 - x0, this.level.heightTiles * TILE);
+    cam.setBounds(x0, -HEADROOM, x1 - x0, this.level.heightTiles * TILE + HEADROOM);
     this.camTarget.setPosition(lead.x, GAME_HEIGHT / 2);
     cam.setScroll(Math.min(Math.max(lead.x - GAME_WIDTH / 2, x0), x1 - GAME_WIDTH), 0);
   }
 
   private updateCamera(dt: number): void {
     const focus = cameraFocusX(this.players.map((p) => ({ x: p.x, dead: p.dead, reachedGoal: p.victory })));
-    if (focus !== null) this.camTarget.setPosition(focus, GAME_HEIGHT / 2);
+    // Câmera vertical: parada no chão; sobe quando alguém está alto (escadaria, torres, nuvens).
+    const alive = this.players.filter((p) => !p.dead);
+    if (alive.length > 0) {
+      const top = Math.min(...alive.map((p) => p.y));
+      this.camTarget.y = Math.min(GAME_HEIGHT / 2, top - 70);
+    }
+    if (focus !== null) this.camTarget.x = focus;
     // Olha um pouco à frente na direção do movimento (média dos jogadores em jogo).
     const moving = this.players.filter((p) => !p.dead && !p.victory);
     const looks = moving.map((p) => (Math.abs(p.arcadeBody.velocity.x) > 40 ? p.facing * 90 : 0));

@@ -16,7 +16,7 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
     Number.isInteger(p.y) &&
     p.x >= 0 &&
     p.x < level.widthTiles &&
-    p.y >= 0 &&
+    p.y >= -8 &&
     p.y < level.heightTiles;
 
   const checkPoints = (label: string, points: TilePoint[], needsGround: boolean): void => {
