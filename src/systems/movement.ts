@@ -30,6 +30,8 @@ export interface MovementParams {
   airJumps: number;
   /** Força do pulo extra em relação ao primeiro. */
   airJumpScale: number;
+  /** Bônus de altura do pulo conforme a velocidade (0,12 = +12% na velocidade máxima de corrida). */
+  speedJumpBonus: number;
 }
 
 export interface MovementInput {
@@ -62,20 +64,22 @@ export interface MovementState {
 export const BASE_ZION_PARAMS: MovementParams = {
   walkSpeed: 220,
   runSpeed: 360,
-  groundAccel: 1700,
-  groundDecel: 2600,
+  groundAccel: 950,
+  groundDecel: 1100,
   airAccel: 1200,
   airDecel: 650,
-  turnBoost: 2.2,
+  turnBoost: 2.8,
   jumpVelocity: 820,
   gravity: 2200,
-  fallGravityScale: 1.35,
-  jumpCutScale: 0.45,
+  fallGravityScale: 1.6,
+  jumpCutScale: 0.35,
   maxFallSpeed: 900,
   coyoteTime: 0.1,
   jumpBuffer: 0.12,
-  airJumps: 1,
+  // Estilo Mario: um único pulo (o pulo duplo só existe com o poder Asas).
+  airJumps: 0,
   airJumpScale: 0.88,
+  speedJumpBonus: 0.12,
 };
 
 /** Converte distâncias (mantendo os tempos), para a escala real do jogo. */
@@ -105,8 +109,8 @@ export const BASE_BARA_PARAMS: MovementParams = {
   ...BASE_ZION_PARAMS,
   walkSpeed: 230,
   runSpeed: 350,
-  groundAccel: 2200,
-  groundDecel: 3200,
+  groundAccel: 1250,
+  groundDecel: 1400,
   airAccel: 1600,
   airDecel: 800,
   turnBoost: 2.6,
@@ -131,6 +135,7 @@ export function waterParams(p: MovementParams): MovementParams {
     maxFallSpeed: p.maxFallSpeed * 0.28,
     airJumps: 999,
     airJumpScale: 1,
+    speedJumpBonus: 0,
   };
 }
 
@@ -228,7 +233,8 @@ export function stepMovement(
   if (input.moveX !== 0) s.facing = input.moveX;
 
   if (s.buffer > 0 && s.coyote > 0) {
-    vy = -p.jumpVelocity;
+    // Correndo, o pulo sai mais alto e mais longo (como no Mario).
+    vy = -p.jumpVelocity * (1 + p.speedJumpBonus * Math.min(1, Math.abs(vx) / p.runSpeed));
     s.jumping = true;
     s.buffer = 0;
     s.coyote = 0;

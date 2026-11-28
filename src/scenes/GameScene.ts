@@ -233,6 +233,7 @@ export class GameScene extends Phaser.Scene {
         this.sfx.play('land');
         this.puff(player.x, player.arcadeBody.bottom, 6);
       });
+      player.on('skid', () => this.puff(player.x, player.arcadeBody.bottom, 2));
       player.on('hurt', () => this.sfx.play('hurt'));
       player.on('fire', () => this.shootFireball(player));
       player.on('died', () => this.onPlayerDied(player));

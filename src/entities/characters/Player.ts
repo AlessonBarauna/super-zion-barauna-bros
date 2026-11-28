@@ -23,7 +23,7 @@ const STUN_TIME = 0.4;
 const ATTACK_ANIM_TIME = 0.22;
 const HARD_LANDING = 420 * PX;
 
-export type PlayerEvent = 'jump' | 'airjump' | 'land' | 'hurt' | 'died' | 'fire' | 'grow';
+export type PlayerEvent = 'jump' | 'airjump' | 'land' | 'hurt' | 'died' | 'fire' | 'grow' | 'skid';
 
 /** Escala do personagem pequeno (1 coração) em relação ao grande. */
 export const SMALL_SCALE = 0.78;
@@ -43,6 +43,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   victory = false;
 
   private mv: MovementState = createMovementState();
+  private skidCooldown = 0;
   private landTimer = 0;
   private stunTimer = 0;
   private attackTimer = 0;
@@ -206,6 +207,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     body.setVelocityY(s.vy);
     body.setGravityY(params.gravity * (s.gravityScale - 1));
 
+    // Derrapada: invertendo a direção em velocidade no chão.
+    this.skidCooldown = Math.max(0, this.skidCooldown - dt);
+    if (onGround && this.skidCooldown === 0 && input.moveX !== 0 && Math.sign(body.velocity.x) === -input.moveX && Math.abs(body.velocity.x) > params.walkSpeed * 0.7) {
+      this.skidCooldown = 0.09;
+      this.emit('skid' satisfies PlayerEvent);
+    }
     if (s.justJumped) this.emit('jump' satisfies PlayerEvent);
     if (s.justAirJumped) this.emit('airjump' satisfies PlayerEvent);
     if (s.justLanded && s.impactSpeed > HARD_LANDING) {
@@ -243,7 +250,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Quique ao pisar em um inimigo. Segurar o pulo dá um quique maior. */
   bounce(): void {
     const held = this.jumpHeld;
-    const v = this.def.params.jumpVelocity * (held ? 0.85 : 0.55);
+    const v = this.def.params.jumpVelocity * (held ? 1.0 : 0.5);
     this.arcadeBody.setVelocityY(-v);
     this.mv = { ...this.mv, jumping: held, airVy: 0, onGround: false };
   }

@@ -1,7 +1,11 @@
 import { nextCrouch } from '../src/systems/movement';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels';
-import { createMovementState, NEUTRAL_INPUT, stepMovement, ZION_PARAMS, BARA_PARAMS, type MovementState } from '../src/systems/movement';
+import { createMovementState, NEUTRAL_INPUT, stepMovement, ZION_PARAMS as Z0, BARA_PARAMS as B0, type MovementState } from '../src/systems/movement';
+
+// O mecanismo de pulo extra continua no motor (usado em casos especiais); aqui o ligamos para testá-lo.
+const ZION_PARAMS = { ...Z0, airJumps: 1 };
+const BARA_PARAMS = { ...B0, airJumps: 1 };
 import { BIG_HP, START_HP, Vitality } from '../src/systems/vitality';
 
 const press = { ...NEUTRAL_INPUT, jumpPressed: true, jumpHeld: true };
