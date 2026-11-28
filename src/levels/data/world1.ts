@@ -66,7 +66,7 @@ export const LEVEL_1_1: LevelData = {
   pipes: [
     { x: 22, h: 2 },
     { x: 54, h: 2, to: roomEntry(CAVE.room) },
-    { x: 75, h: 3 },
+    { x: 75, h: 3, plant: true },
     ...CAVE.pipes,
   ],
   doors: [{ x: 20, to: roomEntry(HOUSE.room) }, ...HOUSE.doors],

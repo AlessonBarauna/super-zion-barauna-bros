@@ -134,6 +134,7 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
       if (!grid.isSolid(pipe.x + dx, level.groundRow)) errors.push(`${name}: sem chão embaixo`);
       for (let h = 1; h <= pipe.h; h++) claim('pipe', pipe.x + dx, level.groundRow - h);
     }
+    if (pipe.plant && pipe.to) errors.push(`${name}: cano com planta não pode ser de entrada`);
     if (pipe.to) standable(`${name} destino`, pipe.to);
   });
   level.doors.forEach((d, i) => {

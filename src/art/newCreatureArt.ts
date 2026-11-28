@@ -72,6 +72,77 @@ function drawBesouro(ctx: Ctx, step: 0 | 1, squash = false): void {
   ctx.fill();
 }
 
+/** Casco do Besouro (sem bicho dentro): verde com listra, dourado no meio e um brilho. */
+function drawBesouroCasco(ctx: Ctx, glow: boolean): void {
+  ellipse(ctx, 26, 31, 22, 12);
+  fillStroke(ctx, glow ? '#5FD6BC' : '#2FA38A', 2.8);
+  ctx.beginPath();
+  ctx.moveTo(26, 19);
+  ctx.lineTo(26, 42);
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ellipse(ctx, 26, 33, 9, 5);
+  fillStroke(ctx, PALETTE.douradoAurora, 2);
+  ellipse(ctx, 17, 26, 6, 3, -0.4);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.fill();
+}
+
+/** Planta Carnívora de cano: caule verde e cabeça vermelha de bolinhas brancas com boca cheia de dentes. */
+export const PLANTA_FRAME = { w: 44, h: 58 } as const;
+export const PLANTA_BODY = { w: 32, h: 44, offsetX: 6, offsetY: 8 } as const;
+
+function drawPlanta(ctx: Ctx, open: boolean): void {
+  // caule e folhas
+  ctx.beginPath();
+  ctx.moveTo(22, 58);
+  ctx.lineTo(22, 34);
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(22, 58);
+  ctx.lineTo(22, 34);
+  ctx.strokeStyle = '#3EA84C';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ellipse(ctx, 12, 46, 8, 3.4, -0.5);
+  fillStroke(ctx, '#3EA84C', 2);
+  ellipse(ctx, 32, 48, 8, 3.4, 0.5);
+  fillStroke(ctx, '#3EA84C', 2);
+  // cabeça
+  const g = ctx.createRadialGradient(17, 14, 3, 22, 20, 22);
+  g.addColorStop(0, '#FF8A7A');
+  g.addColorStop(1, '#D6303A');
+  circle(ctx, 22, 21, 19);
+  fillStroke(ctx, g, 2.8);
+  for (const [x, y, r] of [[12, 12, 2.6], [30, 10, 2.2], [32, 24, 2.4], [10, 26, 2]] as const) {
+    circle(ctx, x, y, r);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+  }
+  // boca
+  ctx.beginPath();
+  if (open) {
+    ctx.moveTo(5, 21);
+    ctx.quadraticCurveTo(22, 40, 39, 21);
+    ctx.quadraticCurveTo(22, 8, 5, 21);
+  } else {
+    ctx.moveTo(6, 22);
+    ctx.quadraticCurveTo(22, 29, 38, 22);
+    ctx.quadraticCurveTo(22, 20, 6, 22);
+  }
+  ctx.closePath();
+  fillStroke(ctx, '#5A1020', 2.4);
+  if (open) {
+    for (const x of [11, 17, 23, 29]) {
+      polygon(ctx, [[x, 17], [x + 4, 17], [x + 2, 24]]);
+      fillStroke(ctx, '#FFFFFF', 1.2);
+    }
+  }
+}
+
 function drawTatu(ctx: Ctx, step: 0 | 1): void {
   const off = step === 0 ? 3 : -3;
   ellipse(ctx, 16 + off, 41, 7, 3.2);
@@ -134,6 +205,10 @@ export function createNewCreatureTextures(scene: Phaser.Scene): void {
   canvasTexture(scene, 'besouro-0', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 0));
   canvasTexture(scene, 'besouro-1', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 1));
   canvasTexture(scene, 'besouro-squash', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 0, true));
+  canvasTexture(scene, 'besouro-casco', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouroCasco(c, false));
+  canvasTexture(scene, 'besouro-casco-slide', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouroCasco(c, true));
+  canvasTexture(scene, 'planta-0', PLANTA_FRAME.w, PLANTA_FRAME.h, (c) => drawPlanta(c, false));
+  canvasTexture(scene, 'planta-1', PLANTA_FRAME.w, PLANTA_FRAME.h, (c) => drawPlanta(c, true));
   canvasTexture(scene, 'tatu-0', TATU_FRAME.w, TATU_FRAME.h, (c) => drawTatu(c, 0));
   canvasTexture(scene, 'tatu-1', TATU_FRAME.w, TATU_FRAME.h, (c) => drawTatu(c, 1));
   canvasTexture(scene, 'morcego-0', MORCEGO_FRAME.w, MORCEGO_FRAME.h, (c) => drawMorcego(c, true));
@@ -147,6 +222,7 @@ export function createNewCreatureAnimations(scene: Phaser.Scene): void {
     scene.anims.create({ key, frames: frames.map((k) => ({ key: k })), frameRate, repeat: -1 });
   };
   make('besouro-walk', ['besouro-0', 'besouro-1'], 7);
+  make('planta-chomp', ['planta-0', 'planta-1'], 4);
   make('tatu-walk', ['tatu-0', 'tatu-1'], 6);
   make('morcego-fly', ['morcego-0', 'morcego-1'], 9);
 }

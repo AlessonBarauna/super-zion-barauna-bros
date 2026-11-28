@@ -7,6 +7,8 @@ import { layersForTheme } from '../art/backgroundArt';
 import { BESOURO_CONFIG, CogumeloSombrio, OURICO_CONFIG, TATU_CONFIG } from '../entities/enemies/CogumeloSombrio';
 import { MorcegoCristal } from '../entities/enemies/MorcegoCristal';
 import { CorvoUmbral } from '../entities/enemies/CorvoUmbral';
+import { PlantaCarnivora } from '../entities/enemies/PlantaCarnivora';
+import { shellContact, shellKillPoints } from '../systems/shell';
 import type { Enemy } from '../entities/enemies/Enemy';
 import { BossFight } from '../game/BossFight';
 import { worldInfo } from '../levels/generator';
@@ -244,6 +246,14 @@ export class GameScene extends Phaser.Scene {
       for (const player of this.players) this.physics.add.overlap(player, enemy as unknown as Phaser.Physics.Arcade.Sprite, () => this.onEnemyTouch(player, enemy));
     }
 
+    // Plantas Carnívoras nos canos marcados.
+    this.level.pipes.forEach((pipe, i) => {
+      if (!pipe.plant) return;
+      const plant = new PlantaCarnivora(this, (pipe.x + 1) * TILE, (this.level.groundRow - pipe.h) * TILE, (i * 1.37) % 3);
+      this.enemies.push(plant);
+      for (const player of this.players) this.physics.add.overlap(player, plant, () => this.onEnemyTouch(player, plant));
+    });
+
     for (const player of this.players) {
       for (const mover of this.built.movers) this.physics.add.collider(player, mover, () => this.riding.add(player));
       this.physics.add.overlap(player, this.items, (_p, i) => this.collectItem(player, i as Phaser.Physics.Arcade.Sprite));
@@ -361,6 +371,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCamera(dt);
     this.updateFireballs(time);
     for (const fx of this.powerFx) fx.update(time);
+    this.updateShellKills();
     this.bg.update(cam.scrollX, time);
     this.emitHud();
   }
@@ -728,6 +739,7 @@ export class GameScene extends Phaser.Scene {
       }
       for (const enemy of this.enemies) {
         if (enemy.dead || !enemy.active) continue;
+        if (enemy instanceof PlantaCarnivora && !enemy.dangerous) continue;
         if (Phaser.Geom.Intersects.RectangleToRectangle(box, enemy.getBounds())) {
           enemy.knockOut(dir);
           this.progress.addScore(STOMP_SCORE);
@@ -761,6 +773,11 @@ export class GameScene extends Phaser.Scene {
 
   private onEnemyTouch(player: Player, enemy: Enemy): void {
     if (enemy.dead || player.dead || this.finished) return;
+    if (enemy instanceof PlantaCarnivora && !enemy.dangerous) return;
+    if (enemy instanceof CogumeloSombrio && enemy.hasShell) {
+      this.onShellTouch(player, enemy);
+      return;
+    }
     if (player.timed.has('estrela')) {
       enemy.knockOut(player.facing);
       this.progress.addScore(STOMP_SCORE);
@@ -781,6 +798,56 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     player.takeHit(enemy.x);
+  }
+
+  /** Contato com o Besouro (andando, casco parado ou casco deslizando). */
+  private onShellTouch(player: Player, enemy: CogumeloSombrio): void {
+    const pb = player.arcadeBody;
+    const eb = enemy.arcadeBody;
+    if (player.timed.has('estrela') && enemy.shell === 'walk') {
+      enemy.knockOut(player.facing);
+      this.progress.addScore(STOMP_SCORE);
+      this.sfx.play('stomp');
+      this.sparkEmitter.explode(8, enemy.x, enemy.y);
+      return;
+    }
+    const falling = pb.velocity.y > 40 * PX;
+    const fromAbove = pb.bottom - eb.top < eb.height * 0.6;
+    const how = falling && fromAbove ? 'stomp' : 'side';
+    const out = shellContact(enemy.shell, how, enemy.inKickGrace(this.time.now));
+    if (out.kick) {
+      enemy.kick(enemy.x >= player.x ? 1 : -1, this.time.now);
+      this.sfx.play('kick');
+    } else if (out.mode === 'idle' && enemy.shell !== 'idle') {
+      enemy.toIdleShell();
+    }
+    if (out.bounce) {
+      player.bounce();
+      this.stompReward(player, enemy.x, eb.top);
+      if (!out.kick) this.sfx.play('stomp');
+      this.puff(enemy.x, eb.bottom, 4);
+    }
+    if (out.hurtPlayer) player.takeHit(enemy.x);
+  }
+
+  /** Casco deslizando derruba tudo que encontrar, com pontos crescentes. */
+  private updateShellKills(): void {
+    for (const shell of this.enemies) {
+      if (!(shell instanceof CogumeloSombrio) || !shell.isSlidingShell || shell.dead || !shell.active) continue;
+      const box = shell.getBounds();
+      for (const other of this.enemies) {
+        if (other === shell || other.dead || !other.active) continue;
+        if (other instanceof PlantaCarnivora && !other.dangerous) continue;
+        if (!Phaser.Geom.Intersects.RectangleToRectangle(box, other.getBounds())) continue;
+        other.knockOut(shell.arcadeBody.velocity.x >= 0 ? 1 : -1);
+        const pts = shellKillPoints(shell.victims);
+        shell.victims += 1;
+        this.progress.addScore(pts);
+        this.floatText(other.x, other.y - 30, String(pts), '#FFD84A');
+        this.sfx.play('stomp');
+        this.sparkEmitter.explode(8, other.x, other.y);
+      }
+    }
   }
 
   private activateCheckpoint(cp: CheckpointObject, player: Player): void {
