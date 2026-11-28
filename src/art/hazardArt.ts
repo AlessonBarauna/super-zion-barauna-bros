@@ -89,9 +89,50 @@ function fallingTile(ctx: Ctx): void {
   ctx.stroke();
 }
 
+/** Lava: faixa repetível com bolhas; o brilho do topo é desenhado à parte. */
+function lava(ctx: Ctx): void {
+  const g = ctx.createLinearGradient(0, 0, 0, 60);
+  g.addColorStop(0, '#FFC94A');
+  g.addColorStop(0.18, '#F28B36');
+  g.addColorStop(1, '#B3261E');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 60, 60);
+  ctx.fillStyle = 'rgba(255,240,170,0.55)';
+  for (const [x, y, r] of [[10, 14, 4], [34, 26, 5], [50, 12, 3], [22, 42, 4], [46, 48, 3]] as const) {
+    circle(ctx, x, y, r);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(120,10,10,0.35)';
+  ctx.fillRect(0, 30, 60, 4);
+}
+
+/** Tábua da ponte do chefão (madeira escura com ferragens). */
+function bridgePlank(ctx: Ctx): void {
+  ctx.beginPath();
+  ctx.roundRect(1, 1, 43, 43, 4);
+  fillStroke(ctx, '#6B4A2B', 2.6);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(4, 4, 37, 4);
+  ctx.strokeStyle = '#3E2A18';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(4, 18);
+  ctx.lineTo(41, 18);
+  ctx.moveTo(4, 31);
+  ctx.lineTo(41, 31);
+  ctx.stroke();
+  for (const [x, y] of [[8, 12], [37, 12], [8, 38], [37, 38]] as const) {
+    circle(ctx, x, y, 2);
+    ctx.fillStyle = '#B8B2A4';
+    ctx.fill();
+  }
+}
+
 export function createHazardTextures(scene: Phaser.Scene): void {
   canvasTexture(scene, 'fire-orb', 20, 20, fireOrb);
   canvasTexture(scene, 'cannon', 45, 45, cannon);
   canvasTexture(scene, 'bala', BALA_FRAME.w, BALA_FRAME.h, bala);
   canvasTexture(scene, 'tile-falling', 45, 27, fallingTile);
+  canvasTexture(scene, 'lava', 45, 45, lava);
+  canvasTexture(scene, 'tile-bridge', 45, 45, bridgePlank);
 }
