@@ -1,6 +1,6 @@
 import { BOSS_BY_WORLD } from '../systems/boss';
 import { caveRoom, houseRoom, ROOM_W, roomEntry } from './rooms';
-import { FLYING_ENEMIES, type BlockReward, type BlockSpec, type DoorSpec, type EnemySpec, type GroundSegment, type LevelData, type MovingPlatformSpec, type PipeSpec, type PlatformSpec, type TilePoint, type WorldTheme } from './types';
+import { FLYING_ENEMIES, type BlockReward, type CannonSpec, type FireBarSpec, type BlockSpec, type DoorSpec, type EnemySpec, type GroundSegment, type LevelData, type MovingPlatformSpec, type PipeSpec, type PlatformSpec, type TilePoint, type WorldTheme } from './types';
 
 /**
  * Gerador determinístico de fases a partir de "trechos" (chunks) validados.
@@ -87,7 +87,10 @@ type ChunkKind =
   | 'mario-pit'
   | 'mario-stairs-pit'
   | 'mario-cluster'
-  | 'mario-spring';
+  | 'mario-spring'
+  | 'fire-bar'
+  | 'cannon-alley'
+  | 'falling-bridge';
 
 /**
  * Personalidade de cada mundo: quantos trechos de cada tipo entram no sorteio.
@@ -103,6 +106,18 @@ const WORLD_MIX: Record<number, Partial<Record<ChunkKind, number>>> = {
   6: { flat: 1, 'bridge-chain': 3, 'double-gap': 2, bridge: 2, 'spike-field': 1, gauntlet: 1, pyramid: 1, lifts: 3, 'tatu-run': 2, tower: 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
   7: { flat: 1, 'double-gap': 3, 'bridge-chain': 2, flyers: 3, platforms: 2, gap: 2, 'bat-sky': 3, lifts: 2, tower: 2, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
   8: { gauntlet: 3, 'spike-field': 2, 'spike-pit': 2, 'double-gap': 2, 'bridge-chain': 2, flyers: 2, pyramid: 1, platforms: 1, 'tatu-run': 3, 'bat-sky': 2, lifts: 3, tower: 2 },
+};
+
+/** Obstáculos do estilo Mario somados ao sorteio de cada mundo (mais nos mundos avançados). */
+const HAZARD_MIX: Record<number, Partial<Record<ChunkKind, number>>> = {
+  1: {},
+  2: { 'fire-bar': 2, 'falling-bridge': 1 },
+  3: { 'fire-bar': 1, 'cannon-alley': 1, 'falling-bridge': 2 },
+  4: { 'fire-bar': 2, 'cannon-alley': 1, 'falling-bridge': 1 },
+  5: { 'fire-bar': 2, 'cannon-alley': 2, 'falling-bridge': 1 },
+  6: { 'fire-bar': 2, 'cannon-alley': 3, 'falling-bridge': 1 },
+  7: { 'fire-bar': 1, 'cannon-alley': 2, 'falling-bridge': 3 },
+  8: { 'fire-bar': 3, 'cannon-alley': 3, 'falling-bridge': 2 },
 };
 
 /** Fase gerada: etapa 1..3 (a 4 é a arena do chefão). */
@@ -126,6 +141,9 @@ export function generateLevel(world: number, stage: number): LevelData {
   const spikes: TilePoint[] = [];
   const hidden: BlockSpec[] = [];
   const springs: TilePoint[] = [];
+  const fireBars: FireBarSpec[] = [];
+  const cannons: CannonSpec[] = [];
+  const fallingPlatforms: PlatformSpec[] = [];
   const pipes: PipeSpec[] = [];
   const doors: DoorSpec[] = [];
   /** Atalhos para as salas secretas: preenchidos quando os trechos de cano/porta são criados. */
@@ -150,6 +168,12 @@ export function generateLevel(world: number, stage: number): LevelData {
   for (const [k, w] of Object.entries(WORLD_MIX[world] ?? WORLD_MIX[1]!) as Array<[ChunkKind, number]>) {
     for (let i = 0; i < w; i++) kinds.push(k);
   }
+  for (const [k, w] of Object.entries(HAZARD_MIX[world] ?? {}) as Array<[ChunkKind, number]>) {
+    for (let i = 0; i < w; i++) kinds.push(k);
+  }
+  // Mundo 1 só ganha esses obstáculos a partir da fase 2.
+  if (world === 1 && stage >= 2) kinds.push('fire-bar', 'falling-bridge');
+  if (world === 1 && stage >= 3) kinds.push('cannon-alley');
   // Fases 2 e 3 de cada mundo trazem ainda mais perigo.
   if (stage >= 2) kinds.push('gauntlet', 'spike-pit', 'tower', 'hop-garden');
   if (stage >= 3) kinds.push('lifts', 'bat-sky', 'gauntlet');
@@ -161,7 +185,7 @@ export function generateLevel(world: number, stage: number): LevelData {
     if (n === 2 || n === 5 || n === 7) lastKind = 'flat';
     // Evita repetir trechos perigosos em sequência e sempre intercala terreno firme.
     if (kind !== 'flat' && kind === lastKind) kind = 'flat';
-    if (lastKind === 'gap' || lastKind === 'bridge' || lastKind === 'double-gap' || lastKind === 'bridge-chain' || lastKind === 'mario-pit') kind = 'flat';
+    if (lastKind === 'gap' || lastKind === 'bridge' || lastKind === 'double-gap' || lastKind === 'bridge-chain' || lastKind === 'mario-pit' || lastKind === 'falling-bridge') kind = 'flat';
     lastKind = kind;
     const start = x;
 
@@ -378,6 +402,42 @@ export function generateLevel(world: number, stage: number): LevelData {
       coins.push(...line(start + 9, start + 12, 2));
       enemies.push({ kind: pick(groundPool), x: start + 12, y: 8 }, { kind: pick(groundPool), x: start + 15, y: 8 });
       x = start + len;
+    } else if (kind === 'fire-bar') {
+      // Barras de fogo giratórias presas a blocos no ar: espere o momento e passe correndo ou pulando.
+      const len = 20;
+      ground.push({ from: start, to: start + len - 1 });
+      flatSpans.push({ from: start, to: start + 2 });
+      const pair = difficulty > 0.35 || stage >= 2;
+      const speed = 1.5 + difficulty * 1.1;
+      const anchors = pair ? [start + 6, start + 14] : [start + 9];
+      anchors.forEach((ax, i) => {
+        blocks.push({ kind: 'stone', x: ax, y: 6 });
+        fireBars.push({ x: ax, y: 6, len: 4, speed, dir: i % 2 === 0 ? 1 : -1, phase: rand() });
+      });
+      enemies.push({ kind: pick(groundPool), x: start + (pair ? 18 : 15), y: 8 });
+      coins.push(...line(start + 3, start + 4, 8));
+      x = start + len;
+    } else if (kind === 'cannon-alley') {
+      // Canhões atiram balas: pule por cima ou pise nelas. Um é alto, o outro baixo.
+      const len = 24;
+      ground.push({ from: start, to: start + len - 1 });
+      flatSpans.push({ from: start, to: start + 2 });
+      const every = Math.max(2.4, 3.8 - difficulty * 1.2);
+      blocks.push({ kind: 'stone', x: start + 14, y: 8 }, { kind: 'stone', x: start + 14, y: 7 }, { kind: 'stone', x: start + 20, y: 8 });
+      cannons.push({ x: start + 14, y: 7, dir: -1, every, phase: 0.2 }, { x: start + 20, y: 8, dir: -1, every: every + 0.6, phase: 0.6 });
+      enemies.push({ kind: pick(groundPool), x: start + 9, y: 8 });
+      coins.push(...line(start + 4, start + 6, 8), { x: start + 16, y: 4 }, { x: start + 17, y: 4 });
+      x = start + len;
+    } else if (kind === 'falling-bridge') {
+      // Abismo atravessado por plataformas que caem logo depois de pisadas: não pare.
+      ground.push({ from: start, to: start + 5 });
+      flatSpans.push({ from: start, to: start + 5 });
+      for (const dx of [7, 10, 13]) fallingPlatforms.push({ x: start + dx, y: GROUND_ROW, w: 2 });
+      const post = start + 15;
+      ground.push({ from: post, to: post + 7 });
+      flatSpans.push({ from: post, to: post + 7 });
+      coins.push(...line(start + 7, start + 14, 7));
+      x = post + 8;
     } else if (kind === 'flyers') {
       // Terreno limpo, mas o céu está cheio de corvos em alturas diferentes.
       // O primeiro corvo fica a 6 blocos da entrada: o patrulhamento (±3) não cobre o pouso do trecho anterior.
@@ -573,6 +633,9 @@ export function generateLevel(world: number, stage: number): LevelData {
     goal: { x: goalX, y: 8 },
     hidden,
     springs,
+    fireBars,
+    cannons,
+    fallingPlatforms,
   };
 }
 

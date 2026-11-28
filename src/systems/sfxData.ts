@@ -1,6 +1,6 @@
 /** Receitas dos efeitos sonoros (sem Phaser, para poder testar em Node). */
 
-export type SfxName = 'jump' | 'coin' | 'stomp' | 'hurt' | 'bump' | 'checkpoint' | 'powerup' | 'fire' | 'break' | 'life' | 'win' | 'death' | 'land' | 'airjump' | 'grow' | 'warp' | 'warn' | 'orb' | 'rock' | 'quake' | 'immune' | 'bossdown' | 'star' | 'wing' | 'flame' | 'spring' | 'combo' | 'kick' | 'chomp';
+export type SfxName = 'jump' | 'coin' | 'stomp' | 'hurt' | 'bump' | 'checkpoint' | 'powerup' | 'fire' | 'break' | 'life' | 'win' | 'death' | 'land' | 'airjump' | 'grow' | 'warp' | 'warn' | 'orb' | 'rock' | 'quake' | 'immune' | 'bossdown' | 'star' | 'wing' | 'flame' | 'spring' | 'combo' | 'kick' | 'chomp' | 'cannon' | 'crumble';
 
 export interface Tone {
   from: number;
@@ -52,6 +52,10 @@ export const SOUNDS: Record<SfxName, Tone[]> = {
   death: [{ from: 420, to: 60, dur: 0.7, type: 'sawtooth', vol: 0.5 }],
   // Pulo duplo: mais agudo e curto que o primeiro pulo.
   airjump: [{ from: 560, to: 1120, dur: 0.12, type: 'square', vol: 0.4 }],
+  // Canhão: estouro grave.
+  cannon: [{ from: 180, to: 60, dur: 0.22, type: 'sawtooth', vol: 0.5 }],
+  // Plataforma rachando.
+  crumble: [{ from: 150, to: 90, dur: 0.18, type: 'square', vol: 0.22 }],
   // Chute no casco: batida seca e grave.
   kick: [{ from: 320, to: 110, dur: 0.12, type: 'square', vol: 0.45 }],
   // Planta: mordida.

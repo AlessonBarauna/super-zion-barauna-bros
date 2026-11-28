@@ -48,6 +48,15 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
     if (!inBounds(b)) errors.push(`hidden[${i}]@${b.x},${b.y}: fora dos limites`);
     else if (grid.isSolid(b.x, b.y)) errors.push(`hidden[${i}]@${b.x},${b.y}: dentro de uma célula sólida`);
   });
+  for (const [label, items] of [['fireBar', level.fireBars ?? []], ['cannon', level.cannons ?? []]] as const) {
+    items.forEach((it, i) => {
+      if (!inBounds(it)) errors.push(`${label}[${i}]@${it.x},${it.y}: fora dos limites`);
+      else if (level.blocks.find((b) => b.x === it.x && b.y === it.y)?.kind !== 'stone') errors.push(`${label}[${i}]@${it.x},${it.y}: precisa de um bloco de pedra como base`);
+    });
+  }
+  (level.fallingPlatforms ?? []).forEach((p, i) => {
+    if (!inBounds(p) || p.x + p.w > level.widthTiles || p.w < 1) errors.push(`fallingPlatform[${i}]@${p.x},${p.y}: fora dos limites`);
+  });
   (level.springs ?? []).forEach((p, i) => {
     if (!inBounds(p)) errors.push(`spring[${i}]@${p.x},${p.y}: fora dos limites`);
     else {
@@ -97,7 +106,19 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
 
   // Um vão grande só é válido se uma plataforma móvel horizontal, na altura do terreno,
   // encosta nas duas bordas (início junto ao terreno anterior e fim junto ao próximo).
+  // Cadeia de plataformas que caem atravessando o vão: cada salto entre elas precisa caber no pulo.
+  const bridgedByFalling = (prevTo: number, nextFrom: number): boolean => {
+    const ps = (level.fallingPlatforms ?? []).filter((p) => p.y === level.groundRow && p.x > prevTo && p.x + p.w <= nextFrom).sort((a, b) => a.x - b.x);
+    if (ps.length === 0) return false;
+    let edge = prevTo + 1;
+    for (const p of ps) {
+      if (p.x - edge > opts.maxGapTiles) return false;
+      edge = p.x + p.w;
+    }
+    return nextFrom - edge <= opts.maxGapTiles;
+  };
   const isBridged = (prevTo: number, nextFrom: number): boolean =>
+    bridgedByFalling(prevTo, nextFrom) ||
     level.movingPlatforms.some(
       (m) => m.axis === 'x' && m.y === level.groundRow && m.x <= prevTo + 1 && m.x + m.range + m.w >= nextFrom,
     );

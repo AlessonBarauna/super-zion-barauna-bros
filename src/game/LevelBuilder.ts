@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 import { THEME_DECOR, type ThemeDecor } from '../art/themeArt';
 import { TILE_VARIANTS } from '../art/worldArt';
 import { seeded } from '../art/canvasArt';
+import { FallingPlatform } from '../entities/objects/FallingPlatform';
 import { MovingPlatform } from '../entities/objects/MovingPlatform';
 import { DEPTH, PX, TILE } from './constants';
 import { TileGrid, type CellKind } from '../levels/TileGrid';
-import type { LevelData } from '../levels/types';
+import type { CannonSpec, FireBarSpec, LevelData } from '../levels/types';
 
 export interface CheckpointObject {
   sprite: Phaser.GameObjects.Image;
@@ -36,7 +37,22 @@ export interface SpringObject {
   top: number;
 }
 
+export interface FireBarObject {
+  spec: FireBarSpec;
+  orbs: Phaser.GameObjects.Image[];
+}
+
+export interface CannonObject {
+  spec: CannonSpec;
+  sprite: Phaser.GameObjects.Image;
+  /** Segundos até o próximo tiro. */
+  timer: number;
+}
+
 export interface BuiltLevel {
+  fireBars: FireBarObject[];
+  cannons: CannonObject[];
+  falling: FallingPlatform[];
   /** Blocos escondidos (invisíveis até serem batidos por baixo). */
   hidden: Phaser.Physics.Arcade.StaticGroup;
   /** Trampolins de mola (a parte de cima é a zona de lançamento). */
@@ -124,6 +140,19 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, grid: TileGrid
     return { sprite, zone, x, top: bottom - sprite.displayHeight };
   });
 
+  const falling = (level.fallingPlatforms ?? []).map((spec) => new FallingPlatform(scene, spec));
+
+  const fireBars: FireBarObject[] = (level.fireBars ?? []).map((spec) => ({
+    spec,
+    orbs: Array.from({ length: spec.len }, () => scene.add.image(0, 0, 'fire-orb').setDepth(DEPTH.items + 1).setScale(1.5).setBlendMode(Phaser.BlendModes.ADD)),
+  }));
+
+  const cannons: CannonObject[] = (level.cannons ?? []).map((spec) => {
+    const sprite = scene.add.image(center(spec.x), center(spec.y), 'cannon').setDepth(DEPTH.tiles + 1);
+    sprite.setFlipX(spec.dir === -1);
+    return { spec, sprite, timer: 1 + (spec.phase ?? 0) * spec.every };
+  });
+
   const movers = level.movingPlatforms.map((spec) => new MovingPlatform(scene, spec));
 
   buildPitFill(scene, level);
@@ -177,6 +206,9 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, grid: TileGrid
   scene.physics.add.existing(goalZone, true);
 
   return {
+    fireBars,
+    cannons,
+    falling,
     hidden,
     springs,
     warps,

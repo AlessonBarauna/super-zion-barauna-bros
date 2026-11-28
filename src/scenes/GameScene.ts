@@ -7,6 +7,8 @@ import { layersForTheme } from '../art/backgroundArt';
 import { BESOURO_CONFIG, CogumeloSombrio, OURICO_CONFIG, TATU_CONFIG } from '../entities/enemies/CogumeloSombrio';
 import { MorcegoCristal } from '../entities/enemies/MorcegoCristal';
 import { CorvoUmbral } from '../entities/enemies/CorvoUmbral';
+import { BalaCanhao } from '../entities/enemies/BalaCanhao';
+import { fireBarBalls, fireBarHits } from '../systems/hazards';
 import { PlantaCarnivora } from '../entities/enemies/PlantaCarnivora';
 import { shellContact, shellKillPoints } from '../systems/shell';
 import type { Enemy } from '../entities/enemies/Enemy';
@@ -246,6 +248,8 @@ export class GameScene extends Phaser.Scene {
       for (const player of this.players) this.physics.add.overlap(player, enemy as unknown as Phaser.Physics.Arcade.Sprite, () => this.onEnemyTouch(player, enemy));
     }
 
+    for (const plat of this.built.falling) plat.onShake = () => this.sfx.play('crumble');
+
     // Plantas Carnívoras nos canos marcados.
     this.level.pipes.forEach((pipe, i) => {
       if (!pipe.plant) return;
@@ -256,6 +260,10 @@ export class GameScene extends Phaser.Scene {
 
     for (const player of this.players) {
       for (const mover of this.built.movers) this.physics.add.collider(player, mover, () => this.riding.add(player));
+      for (const plat of this.built.falling) this.physics.add.collider(player, plat, () => {
+        plat.steppedOn = true;
+        this.riding.add(player);
+      });
       this.physics.add.overlap(player, this.items, (_p, i) => this.collectItem(player, i as Phaser.Physics.Arcade.Sprite));
       this.physics.add.collider(player, this.built.solids, (_p, tile) => this.onSolidTouch(player, tile as Phaser.Physics.Arcade.Sprite));
       this.physics.add.collider(
@@ -372,6 +380,7 @@ export class GameScene extends Phaser.Scene {
     this.updateFireballs(time);
     for (const fx of this.powerFx) fx.update(time);
     this.updateShellKills();
+    this.updateHazards(dt, time);
     this.bg.update(cam.scrollX, time);
     this.emitHud();
   }
@@ -828,6 +837,35 @@ export class GameScene extends Phaser.Scene {
       this.puff(enemy.x, eb.bottom, 4);
     }
     if (out.hurtPlayer) player.takeHit(enemy.x);
+  }
+
+  /** Barras de fogo, canhões e plataformas que caem. */
+  private updateHazards(dt: number, time: number): void {
+    for (const plat of this.built.falling) plat.step(dt, time);
+    const t = this.platformClock;
+    for (const bar of this.built.fireBars) {
+      const balls = fireBarBalls(bar.spec, t);
+      balls.forEach((b, i) => bar.orbs[i]?.setPosition(b.x * TILE, b.y * TILE));
+      for (const p of this.players) {
+        if (p.dead || p.victory || this.finished) continue;
+        const pb = p.arcadeBody;
+        const rect = { left: pb.left / TILE, right: pb.right / TILE, top: pb.top / TILE, bottom: pb.bottom / TILE };
+        if (fireBarHits(balls, rect)) p.takeHit(bar.orbs[0]?.x ?? p.x);
+      }
+    }
+    const cam = this.cameras.main;
+    for (const cannon of this.built.cannons) {
+      const onScreen = cannon.sprite.x > cam.scrollX - 60 && cannon.sprite.x < cam.scrollX + GAME_WIDTH + 60;
+      if (!onScreen || this.finished) continue;
+      cannon.timer -= dt;
+      if (cannon.timer > 0) continue;
+      cannon.timer = cannon.spec.every;
+      const bullet = new BalaCanhao(this, cannon.sprite.x + cannon.spec.dir * TILE * 0.6, cannon.sprite.y, cannon.spec.dir);
+      this.enemies.push(bullet);
+      for (const p of this.players) this.physics.add.overlap(p, bullet, () => this.onEnemyTouch(p, bullet));
+      this.sfx.play('cannon');
+      this.puff(bullet.x, bullet.y, 4);
+    }
   }
 
   /** Casco deslizando derruba tudo que encontrar, com pontos crescentes. */
