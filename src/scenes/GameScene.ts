@@ -322,7 +322,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, -HEADROOM, (this.level.mainWidthTiles ?? this.level.widthTiles) * TILE, worldH + HEADROOM);
     cam.setBackgroundColor('#6EC3F0');
-    cam.startFollow(this.camTarget, true, 0.12, 0.1);
+    cam.startFollow(this.camTarget, true, 0.12, 0.2);
     cam.setScroll(0, 0);
     cam.fadeIn(350, 16, 32, 44);
 
