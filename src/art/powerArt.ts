@@ -130,11 +130,75 @@ function flame(ctx: Ctx, frame: 0 | 1 | 2): void {
   }
 }
 
+/** Fruta de vida extra: verde com "1UP". */
+function oneUp(ctx: Ctx): void {
+  circle(ctx, 18, 24, 15);
+  const g = ctx.createRadialGradient(13, 18, 2, 18, 24, 16);
+  g.addColorStop(0, '#C9F5A0');
+  g.addColorStop(0.6, '#4FBF5A');
+  g.addColorStop(1, '#2C8A3E');
+  fillStroke(ctx, g, 2.6);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 2.2;
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeText('1UP', 18, 25);
+  ctx.fillText('1UP', 18, 25);
+  ctx.beginPath();
+  ctx.moveTo(18, 9);
+  ctx.quadraticCurveTo(22, 3, 28, 5);
+  ctx.strokeStyle = '#2C8A3E';
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+}
+
+/** Trampolim de mola: `squash` 0 = solto, 1 = comprimido. 45x34 de desenho. */
+function spring(ctx: Ctx, squash: 0 | 1): void {
+  const top = squash ? 17 : 6;
+  // base
+  ctx.fillStyle = '#5A4636';
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(5, 28, 35, 6, 3);
+  ctx.fill();
+  ctx.stroke();
+  // mola em zigue-zague
+  ctx.beginPath();
+  const steps = squash ? 4 : 5;
+  const h = (28 - top - 4) / steps;
+  ctx.moveTo(13, 28);
+  for (let i = 0; i < steps; i++) {
+    ctx.lineTo(i % 2 === 0 ? 32 : 13, 28 - h * (i + 1));
+  }
+  ctx.lineWidth = 6.4;
+  ctx.strokeStyle = OUT;
+  ctx.stroke();
+  ctx.lineWidth = 3.4;
+  ctx.strokeStyle = '#D8DDE6';
+  ctx.stroke();
+  // prato de cima
+  ctx.fillStyle = '#E8453C';
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(3, top - 5, 39, 8, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(8, top - 3, 18, 2);
+}
+
 export function createPowerTextures(scene: Phaser.Scene): void {
   canvasTexture(scene, 'item-star', 36, 42, starItem);
   canvasTexture(scene, 'item-wings', 36, 42, wingsItem);
   canvasTexture(scene, 'wing-up', 36, 30, (c) => wingSprite(c, true));
   canvasTexture(scene, 'wing-down', 36, 30, (c) => wingSprite(c, false));
+  canvasTexture(scene, 'item-1up', 36, 42, oneUp);
+  canvasTexture(scene, 'spring-0', 45, 34, (c) => spring(c, 0));
+  canvasTexture(scene, 'spring-1', 45, 34, (c) => spring(c, 1));
   canvasTexture(scene, 'aura', 96, 96, aura);
   canvasTexture(scene, 'burst', 48, 48, burst);
   canvasTexture(scene, 'ember', 10, 10, ember);

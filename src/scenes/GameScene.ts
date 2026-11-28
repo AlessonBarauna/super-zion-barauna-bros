@@ -1,5 +1,6 @@
 import { captureCarry, carryFor, type CarryEntry } from '../systems/carry';
 import { PowerFx } from '../game/PowerFx';
+import { flagPoints, StompCombo } from '../systems/combo';
 import { nextPowerDrop } from '../systems/powerDrop';
 import Phaser from 'phaser';
 import { layersForTheme } from '../art/backgroundArt';
@@ -11,7 +12,7 @@ import { BossFight } from '../game/BossFight';
 import { worldInfo } from '../levels/generator';
 import { CHARACTERS } from '../entities/characters/characters';
 import { Player } from '../entities/characters/Player';
-import { buildLevel, type BuiltLevel, type CheckpointObject, type WarpPoint } from '../game/LevelBuilder';
+import { buildLevel, type BuiltLevel, type CheckpointObject, type WarpPoint, type SpringObject } from '../game/LevelBuilder';
 import { DEPTH, GAME_HEIGHT, GAME_WIDTH, PALETTE, PX, SCENE_KEYS, TILE } from '../game/constants';
 import { saveManager } from '../game/saveStore';
 import { FIRST_LEVEL_ID, LEVELS, nextLevelId } from '../levels';
@@ -77,6 +78,8 @@ export class GameScene extends Phaser.Scene {
   private fireballs!: Phaser.Physics.Arcade.Group;
   private emberEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private powerFx: PowerFx[] = [];
+  private combos = new Map<string, StompCombo>();
+  private flagBonus = 0;
   private items!: Phaser.Physics.Arcade.Group;
   private camTarget!: Phaser.GameObjects.Zone;
 
@@ -127,6 +130,8 @@ export class GameScene extends Phaser.Scene {
     this.bossFight = undefined;
     this.goalOpen = true;
     this.players = [];
+    this.combos = new Map();
+    this.flagBonus = 0;
     this.powerFx = [];
     this.lastSafe = new Map();
     this.goal = new GoalTracker();
@@ -243,6 +248,13 @@ export class GameScene extends Phaser.Scene {
       for (const mover of this.built.movers) this.physics.add.collider(player, mover, () => this.riding.add(player));
       this.physics.add.overlap(player, this.items, (_p, i) => this.collectItem(player, i as Phaser.Physics.Arcade.Sprite));
       this.physics.add.collider(player, this.built.solids, (_p, tile) => this.onSolidTouch(player, tile as Phaser.Physics.Arcade.Sprite));
+      this.physics.add.collider(
+        player,
+        this.built.hidden,
+        (_p, tile) => this.onHiddenTouch(player, tile as Phaser.Physics.Arcade.Sprite),
+        (_p, tile) => this.hiddenSolidFor(player, tile as Phaser.Physics.Arcade.Sprite),
+      );
+      for (const spring of this.built.springs) this.physics.add.overlap(player, spring.zone, () => this.onSpring(player, spring));
       this.physics.add.overlap(player, this.built.coins, (_p, coin) => this.collectCoin(player, coin as Phaser.Physics.Arcade.Sprite));
       this.physics.add.overlap(player, this.built.spikes, (_p, spike) => {
         if (!player.dead) player.takeHit((spike as Phaser.Physics.Arcade.Sprite).x);
@@ -301,7 +313,10 @@ export class GameScene extends Phaser.Scene {
 
     this.platformClock += dt;
     for (const mover of this.built.movers) mover.follow(this.platformClock, dt);
-    for (const p of this.players) p.update(dt, time);
+    for (const p of this.players) {
+      p.update(dt, time);
+      if (p.onGround) this.combos.get(p.def.id)?.reset();
+    }
 
     const view = { scrollX: cam.scrollX, viewWidth: GAME_WIDTH, marginLeft: 6, marginRight: 6 };
     for (const p of this.players) {
@@ -471,14 +486,85 @@ export class GameScene extends Phaser.Scene {
       tile.setTexture('tile-used');
       tile.setData('kind', 'used');
       const reward = (tile.getData('reward') as string | undefined) ?? 'coin';
-      if (reward === 'coin') this.popCoin(tile.x, tile.y - TILE);
-      else {
-        // Bloco de poder entrega o próximo que falta para quem bateu (fruta → flor); quem já tem tudo ganha moeda.
-        const kind = reward === 'heart' || reward === 'estrela' || reward === 'asas' ? reward : nextPowerDrop({ isBig: player.isBig, hasFire: player.powers.current !== null });
-        if (kind === 'coin') this.popCoin(tile.x, tile.y - TILE);
-        else this.spawnItem(kind, tile.x, tile.y);
+      if (reward === 'moedas') {
+        // Bloco de várias moedas: continua ativo até acabarem.
+        const left = ((tile.getData('coinsLeft') as number | undefined) ?? 6) - 1;
+        tile.setData('coinsLeft', left);
+        this.popCoin(tile.x, tile.y - TILE);
+        if (left > 0) {
+          tile.setTexture('tile-surprise');
+          tile.setData('kind', 'surprise');
+        }
+        return;
       }
+      this.giveBlockReward(player, tile, reward);
     }
+  }
+
+  /** Entrega o prêmio de um bloco (surpresa ou escondido). */
+  private giveBlockReward(player: Player, tile: Phaser.Physics.Arcade.Sprite, reward: string): void {
+    if (reward === 'coin') this.popCoin(tile.x, tile.y - TILE);
+    else if (reward === 'vida') this.spawnItem('vida', tile.x, tile.y);
+    else {
+      // Bloco de poder entrega o próximo que falta para quem bateu (fruta → flor); quem já tem tudo ganha moeda.
+      const kind = reward === 'heart' || reward === 'estrela' || reward === 'asas' ? reward : nextPowerDrop({ isBig: player.isBig, hasFire: player.powers.current !== null });
+      if (kind === 'coin') this.popCoin(tile.x, tile.y - TILE);
+      else this.spawnItem(kind, tile.x, tile.y);
+    }
+  }
+
+  /** Bloco escondido só é sólido para quem vem de baixo subindo (ou depois de revelado). */
+  private hiddenSolidFor(player: Player, tile: Phaser.Physics.Arcade.Sprite): boolean {
+    if (tile.getData('revealed') === true) return true;
+    const pb = player.arcadeBody;
+    return pb.velocity.y < 0 && pb.prev.y > tile.y;
+  }
+
+  private onHiddenTouch(player: Player, tile: Phaser.Physics.Arcade.Sprite): void {
+    if (tile.getData('revealed') === true || !player.arcadeBody.touching.up) return;
+    tile.setData('revealed', true);
+    tile.setVisible(true).setTexture('tile-used');
+    this.tweens.add({ targets: tile, y: tile.y - 11 * PX, duration: 80, yoyo: true });
+    const reward = (tile.getData('reward') as string | undefined) ?? 'vida';
+    this.giveBlockReward(player, tile, reward);
+  }
+
+  /** Trampolim: cair por cima lança o jogador bem alto. */
+  private onSpring(player: Player, spring: SpringObject): void {
+    const pb = player.arcadeBody;
+    if (player.dead || pb.velocity.y <= 0 || pb.bottom > spring.top + 22 * PX) return;
+    player.launch(1.45);
+    spring.sprite.setTexture('spring-1');
+    this.time.delayedCall(140, () => spring.sprite.setTexture('spring-0'));
+    this.sfx.play('spring');
+    this.puff(spring.x, spring.top + 30 * PX, 4);
+  }
+
+  /** Pisão com combo: pontos crescentes e vida extra no fim da escada. */
+  private stompReward(player: Player, x: number, y: number): void {
+    let combo = this.combos.get(player.def.id);
+    if (!combo) {
+      combo = new StompCombo();
+      this.combos.set(player.def.id, combo);
+    }
+    const r = combo.stomp();
+    if (r.life) {
+      this.progress.lives += 1;
+      this.floatText(x, y - 10, '1UP', '#7CFF8A');
+      this.sfx.play('life');
+    } else {
+      this.progress.addScore(r.points);
+      this.floatText(x, y - 10, String(r.points), r.points >= 800 ? '#FFD84A' : '#FFFFFF');
+      if (combo.length > 1) this.sfx.play('combo');
+    }
+  }
+
+  private floatText(x: number, y: number, text: string, color = '#FFFFFF'): void {
+    const t = this.add
+      .text(x, y, text, { fontFamily: 'sans-serif', fontSize: '26px', fontStyle: 'bold', color, stroke: '#16202b', strokeThickness: 5 })
+      .setOrigin(0.5, 1)
+      .setDepth(DEPTH.fx + 2);
+    this.tweens.add({ targets: t, y: y - 60, alpha: 0, duration: 900, ease: 'Quad.easeOut', onComplete: () => t.destroy() });
   }
 
   /** Tijolo atingido por baixo: quebra, solta estilhaços, dá pontos e derruba inimigos que estavam em cima. */
@@ -531,8 +617,8 @@ export class GameScene extends Phaser.Scene {
     this.grantCoin(1);
   }
 
-  private spawnItem(kind: 'flor-de-fogo' | 'heart' | 'grow' | 'estrela' | 'asas', x: number, y: number): void {
-    const key = { heart: 'heart-full', grow: 'item-grow', 'flor-de-fogo': 'item-flower', estrela: 'item-star', asas: 'item-wings' }[kind];
+  private spawnItem(kind: 'flor-de-fogo' | 'heart' | 'grow' | 'estrela' | 'asas' | 'vida', x: number, y: number): void {
+    const key = { heart: 'heart-full', grow: 'item-grow', 'flor-de-fogo': 'item-flower', estrela: 'item-star', asas: 'item-wings', vida: 'item-1up' }[kind];
     const item = this.items.create(x, y, key) as Phaser.Physics.Arcade.Sprite;
     item.setDepth(DEPTH.tiles - 1);
     item.setData('kind', kind);
@@ -574,7 +660,11 @@ export class GameScene extends Phaser.Scene {
       player.vitality.heal(1);
       player.grow();
     } else if (kind === 'grow') player.grow();
-    else if (kind === 'estrela') {
+    else if (kind === 'vida') {
+      this.progress.lives += 1;
+      this.sfx.play('life');
+      this.floatText(item.x, item.y - 20, '1UP', '#7CFF8A');
+    } else if (kind === 'estrela') {
       player.timed.collect('estrela');
       this.sfx.play('star');
     } else if (kind === 'asas') {
@@ -685,7 +775,7 @@ export class GameScene extends Phaser.Scene {
     if (falling && fromAbove && enemy.stompable) {
       enemy.squash();
       player.bounce();
-      this.progress.addScore(STOMP_SCORE);
+      this.stompReward(player, enemy.x, eb.top);
       this.sfx.play('stomp');
       this.puff(enemy.x, eb.bottom, 5);
       return;
@@ -749,6 +839,14 @@ export class GameScene extends Phaser.Scene {
     if (!this.goalOpen || this.finished || player.dead || player.victory) return;
     const first = this.goal.count === 0;
     this.goal.reach(player.def.id);
+    // Quanto mais alto na bandeira, mais pontos.
+    const zone = this.built.goalZone;
+    const poleBottom = zone.y + zone.height / 2;
+    const fraction = (poleBottom - player.arcadeBody.bottom) / zone.height;
+    const pts = flagPoints(fraction);
+    this.flagBonus += pts;
+    this.progress.addScore(pts);
+    this.floatText(player.x, player.y - 50, `+${pts}`, pts >= 2000 ? '#FFD84A' : '#FFFFFF');
     player.celebrate();
     this.sfx.play('win');
     this.sparkEmitter.explode(24, player.x, player.y - 40);
@@ -780,6 +878,17 @@ export class GameScene extends Phaser.Scene {
     this.carryOut = captureCarry(this.players.map((p) => ({ characterId: p.def.id, dead: p.dead, hp: p.vitality.hp, power: p.powers.current })));
     const bonus = Math.floor(this.timeLeft) * TIME_BONUS_PER_SECOND;
     this.progress.addScore(bonus);
+    // Fogos de artifício sobre a bandeira.
+    for (let i = 0; i < 7; i++) {
+      this.time.delayedCall(250 + i * 260, () => {
+        const gz = this.built.goalZone;
+        const fx = gz.x + Phaser.Math.Between(-260, 260);
+        const fy = gz.y - Phaser.Math.Between(120, 260);
+        this.sparkEmitter.explode(18, fx, fy);
+        this.emberEmitter.explode(14, fx, fy);
+        this.sfx.play('combo');
+      });
+    }
     const previousBest = saveManager.data.bestScores[this.level.id] ?? 0;
     const stars = computeStars({
       coinsCollected: this.progress.totalCoinsCollected,
@@ -791,7 +900,7 @@ export class GameScene extends Phaser.Scene {
     const seconds = Math.floor(this.elapsed);
     const lines = [
       `Tempo: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}   •   Estrelas: ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`,
-      `Bônus de tempo: ${bonus}`,
+      `Bandeira: ${this.flagBonus}   •   Bônus de tempo: ${bonus}`,
       `Pontuação: ${String(this.progress.score).padStart(6, '0')}${this.progress.score > previousBest ? '  ★ Novo recorde!' : ''}`,
     ];
     const next = nextLevelId(this.level.id);

@@ -44,6 +44,17 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
     if (!inBounds(b)) errors.push(`block[${i}]@${b.x},${b.y}: fora dos limites`);
     if (b.reward && b.kind !== 'surprise') errors.push(`block[${i}]@${b.x},${b.y}: só blocos surpresa têm recompensa`);
   });
+  (level.hidden ?? []).forEach((b, i) => {
+    if (!inBounds(b)) errors.push(`hidden[${i}]@${b.x},${b.y}: fora dos limites`);
+    else if (grid.isSolid(b.x, b.y)) errors.push(`hidden[${i}]@${b.x},${b.y}: dentro de uma célula sólida`);
+  });
+  (level.springs ?? []).forEach((p, i) => {
+    if (!inBounds(p)) errors.push(`spring[${i}]@${p.x},${p.y}: fora dos limites`);
+    else {
+      if (grid.isSolid(p.x, p.y)) errors.push(`spring[${i}]@${p.x},${p.y}: dentro de uma célula sólida`);
+      if (!grid.isSolid(p.x, p.y + 1)) errors.push(`spring[${i}]@${p.x},${p.y}: sem chão embaixo`);
+    }
+  });
   level.platforms.forEach((p, i) => {
     if (!inBounds(p) || p.x + p.w > level.widthTiles || p.w < 1) {
       errors.push(`platform[${i}]@${p.x},${p.y}: fora dos limites`);

@@ -46,6 +46,7 @@ export const LEVEL_1_1: LevelData = {
   ],
   platforms: [
     ...CAVE.platforms,
+    { x: 35, y: 3, w: 3 },
     { x: 14, y: 6, w: 3 },
     { x: 22, y: 5, w: 2 },
     { x: 41, y: 6, w: 4 },
@@ -82,7 +83,7 @@ export const LEVEL_1_1: LevelData = {
     { kind: 'brick', x: 11, y: 6 },
     { kind: 'surprise', x: 8, y: 3, reward: 'coin' },
     // Presentes soltos em alturas diferentes.
-    { kind: 'surprise', x: 30, y: 5 },
+    { kind: 'surprise', x: 30, y: 5, reward: 'moedas' },
     { kind: 'surprise', x: 53, y: 4, reward: 'flor-de-fogo' },
     { kind: 'surprise', x: 70, y: 5, reward: 'heart' },
     { kind: 'brick', x: 69, y: 5 },
@@ -109,6 +110,7 @@ export const LEVEL_1_1: LevelData = {
     { x: 22, y: 3 },
     { x: 23, y: 3 },
     ...line(25, 27, 2),
+    ...line(35, 37, 2),
     { x: 35, y: 7 },
     { x: 36, y: 6 },
     { x: 37, y: 7 },
@@ -170,4 +172,7 @@ export const LEVEL_1_1: LevelData = {
     { x: 104, y: 8 },
   ],
   goal: { x: 124, y: 8 },
+  // Bloco escondido com vida extra (bata de baixo) e um trampolim que leva à plataforma alta sobre o abismo.
+  hidden: [{ kind: 'surprise', x: 19, y: 6, reward: 'vida' }],
+  springs: [{ x: 33, y: 8 }],
 };

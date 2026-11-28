@@ -244,6 +244,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.mv = { ...this.mv, jumping: held, airVy: 0, onGround: false };
   }
 
+  /** Lançamento de trampolim: pulo bem mais alto que o normal (`mult` x a velocidade de pulo). */
+  launch(mult: number): void {
+    this.arcadeBody.setVelocityY(-this.def.params.jumpVelocity * mult);
+    this.mv = { ...this.mv, jumping: true, airVy: 0, onGround: false };
+  }
+
   takeHit(sourceX: number): void {
     if (this.dead || this.victory) return;
     if (this.timed.has('estrela')) return; // invencível

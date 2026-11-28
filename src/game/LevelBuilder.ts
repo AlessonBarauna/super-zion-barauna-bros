@@ -29,7 +29,18 @@ export interface WarpPoint {
   toBottom: number;
 }
 
+export interface SpringObject {
+  sprite: Phaser.GameObjects.Image;
+  zone: Phaser.GameObjects.Zone;
+  x: number;
+  top: number;
+}
+
 export interface BuiltLevel {
+  /** Blocos escondidos (invisíveis até serem batidos por baixo). */
+  hidden: Phaser.Physics.Arcade.StaticGroup;
+  /** Trampolins de mola (a parte de cima é a zona de lançamento). */
+  springs: SpringObject[];
   warps: WarpPoint[];
   solids: Phaser.Physics.Arcade.StaticGroup;
   movers: MovingPlatform[];
@@ -93,6 +104,26 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, grid: TileGrid
     if (kind === 'surprise') tile.setData('reward', rewards.get(key) ?? 'coin');
   }
 
+  const hidden = scene.physics.add.staticGroup();
+  for (const b of level.hidden ?? []) {
+    const tile = hidden.create(center(b.x), center(b.y), 'tile-surprise') as Phaser.Physics.Arcade.Sprite;
+    tile.setDepth(DEPTH.tiles);
+    tile.setVisible(false);
+    tile.setData('hiddenKind', 'hidden');
+    tile.setData('revealed', false);
+    tile.setData('reward', b.reward ?? 'vida');
+  }
+
+  const springs: SpringObject[] = (level.springs ?? []).map((sp) => {
+    const x = center(sp.x);
+    const bottom = (sp.y + 1) * TILE;
+    const sprite = scene.add.image(x, bottom, 'spring-0').setOrigin(0.5, 1).setDepth(DEPTH.items);
+    // Zona fina na parte de cima: só quem cai por cima é lançado.
+    const zone = scene.add.zone(x, bottom - sprite.displayHeight + 8 * PX, TILE * 0.8, 14 * PX);
+    scene.physics.add.existing(zone, true);
+    return { sprite, zone, x, top: bottom - sprite.displayHeight };
+  });
+
   const movers = level.movingPlatforms.map((spec) => new MovingPlatform(scene, spec));
 
   buildPitFill(scene, level);
@@ -146,6 +177,8 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, grid: TileGrid
   scene.physics.add.existing(goalZone, true);
 
   return {
+    hidden,
+    springs,
     warps,
     solids,
     movers,
