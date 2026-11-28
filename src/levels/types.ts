@@ -69,7 +69,23 @@ export interface RoomSpec {
   kind: 'caverna' | 'casa';
 }
 
-export type EnemyKind = 'planta-carnivora' | 'cogumelo-sombrio' | 'corvo-umbral' | 'ourico-cristal' | 'besouro-saltador' | 'tatu-couracado' | 'morcego-cristal';
+/** Barra de fogo giratória presa a um bloco de pedra em (x, y). `speed` em rad/s. */
+export interface FireBarSpec extends TilePoint {
+  len: number;
+  speed: number;
+  dir?: 1 | -1;
+  /** Fase inicial (0 a 1 volta). */
+  phase?: number;
+}
+
+/** Canhão sobre um bloco de pedra em (x, y): atira Balas no sentido `dir` a cada `every` segundos. */
+export interface CannonSpec extends TilePoint {
+  dir: 1 | -1;
+  every: number;
+  phase?: number;
+}
+
+export type EnemyKind = 'bala-canhao' | 'planta-carnivora' | 'cogumelo-sombrio' | 'corvo-umbral' | 'ourico-cristal' | 'besouro-saltador' | 'tatu-couracado' | 'morcego-cristal';
 
 /** Inimigos que voam: não precisam de chão embaixo. */
 export const FLYING_ENEMIES: readonly EnemyKind[] = ['corvo-umbral', 'morcego-cristal'];
@@ -116,6 +132,12 @@ export interface LevelData {
   enemies: EnemySpec[];
   spikes: TilePoint[];
   checkpoints: TilePoint[];
+  /** Barras de fogo giratórias (a âncora é um bloco de pedra em `blocks`). */
+  fireBars?: FireBarSpec[];
+  /** Canhões que atiram balas (a base é um bloco de pedra em `blocks`). */
+  cannons?: CannonSpec[];
+  /** Plataformas que caem alguns instantes depois de pisadas e voltam depois. */
+  fallingPlatforms?: PlatformSpec[];
   /** Blocos escondidos: invisíveis até serem batidos por baixo. */
   hidden?: BlockSpec[];
   /** Trampolins de mola: lançam o jogador bem alto. Ficam em cima do chão. */

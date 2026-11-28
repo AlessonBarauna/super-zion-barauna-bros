@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { PALETTE } from '../game/constants';
+import { createHazardTextures } from './hazardArt';
 import { createPowerAnimations, createPowerTextures } from './powerArt';
 import { canvasTexture, circle, ellipse, fillStroke, OUT, polygon, type Ctx } from './canvasArt';
 
@@ -202,6 +203,7 @@ function drawMorcego(ctx: Ctx, wingsUp: boolean): void {
 
 export function createNewCreatureTextures(scene: Phaser.Scene): void {
   createPowerTextures(scene);
+  createHazardTextures(scene);
   canvasTexture(scene, 'besouro-0', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 0));
   canvasTexture(scene, 'besouro-1', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 1));
   canvasTexture(scene, 'besouro-squash', BESOURO_FRAME.w, BESOURO_FRAME.h, (c) => drawBesouro(c, 0, true));
