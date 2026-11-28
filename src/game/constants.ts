@@ -32,6 +32,9 @@ export const SCENE_KEYS = {
   WorldSelect: 'WorldSelectScene',
 } as const;
 
+/** Espaço extra acima da fase (px): o mundo e a câmera podem subir até aqui. */
+export const HEADROOM = 480;
+
 export const DEPTH = {
   background: -100,
   decorBack: -10,
