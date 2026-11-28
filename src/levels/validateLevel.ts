@@ -119,6 +119,7 @@ export function validateLevel(level: LevelData, opts: ValidationOptions): string
   };
   const isBridged = (prevTo: number, nextFrom: number): boolean =>
     bridgedByFalling(prevTo, nextFrom) ||
+    (level.bossBridge !== undefined && level.bossBridge.from <= prevTo + 1 && level.bossBridge.to >= nextFrom - 1) ||
     level.movingPlatforms.some(
       (m) => m.axis === 'x' && m.y === level.groundRow && m.x <= prevTo + 1 && m.x + m.range + m.w >= nextFrom,
     );

@@ -142,6 +142,10 @@ export interface LevelData {
   hidden?: BlockSpec[];
   /** Trampolins de mola: lançam o jogador bem alto. Ficam em cima do chão. */
   springs?: TilePoint[];
+  /** Poços com lava em vez de abismo escuro (castelos). */
+  lava?: boolean;
+  /** Ponte do chefão sobre a lava: faixa de colunas de `blocks` na linha do chão que desaba sob o chefão derrotado. */
+  bossBridge?: { from: number; to: number };
   goal: TilePoint;
   /** Arena de chefão: a meta só aparece quando o chefão é derrotado. */
   boss?: BossSpec;

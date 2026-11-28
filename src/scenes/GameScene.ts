@@ -970,11 +970,33 @@ export class GameScene extends Phaser.Scene {
     this.progress.addScore(BOSS_SCORE);
     this.sfx.play('bossdown');
     this.cameras.main.flash(300, 255, 240, 180);
+    this.collapseBridge();
     this.time.delayedCall(1800, () => {
       this.goalOpen = true;
       for (const visual of this.built.goalVisuals) visual.setVisible(true).setAlpha(0);
       this.tweens.add({ targets: this.built.goalVisuals, alpha: 1, duration: 600 });
       this.sparkEmitter.explode(30, this.built.goalZone.x, this.built.goalZone.y);
+    });
+  }
+
+  /** Ponte do chefão: as tábuas sob ele (e uma de cada lado) despencam na lava, uma após a outra. */
+  private collapseBridge(): void {
+    const bridge = this.level.bossBridge;
+    const boss = this.bossFight?.boss;
+    if (!bridge || !boss) return;
+    const center = Math.floor(boss.x / TILE);
+    const planks = (this.built.solids.getChildren() as Phaser.Physics.Arcade.Sprite[])
+      .filter((s) => s.getData('bridge') === true && Math.abs((s.getData('col') as number) - center) <= 1)
+      .sort((a, b) => Math.abs((a.getData('col') as number) - center) - Math.abs((b.getData('col') as number) - center));
+    this.tweens.add({ targets: boss, y: boss.y + TILE * 2, delay: 900, duration: 900, ease: 'Quad.easeIn' });
+    planks.forEach((plank, i) => {
+      this.time.delayedCall(200 + i * 220, () => {
+        if (!plank.active) return;
+        this.sfx.play('crumble');
+        this.emberEmitter.explode(8, plank.x, plank.y);
+        plank.disableBody(true, false);
+        this.tweens.add({ targets: plank, y: plank.y + TILE * 3, angle: Phaser.Math.Between(-40, 40), alpha: 0, duration: 700, onComplete: () => plank.destroy() });
+      });
     });
   }
 

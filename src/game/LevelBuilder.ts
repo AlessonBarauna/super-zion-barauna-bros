@@ -118,6 +118,10 @@ export function buildLevel(scene: Phaser.Scene, level: LevelData, grid: TileGrid
     tile.setData('col', col);
     tile.setData('row', row);
     if (kind === 'surprise') tile.setData('reward', rewards.get(key) ?? 'coin');
+    if (kind === 'stone' && level.bossBridge && row === level.groundRow && col >= level.bossBridge.from && col <= level.bossBridge.to) {
+      tile.setTexture('tile-bridge');
+      tile.setData('bridge', true);
+    }
   }
 
   const hidden = scene.physics.add.staticGroup();
@@ -238,6 +242,14 @@ function buildPitFill(scene: Phaser.Scene, level: LevelData): void {
     const x0 = (prev.to + 1) * TILE;
     const w = (next.from - prev.to - 1) * TILE;
     const top = level.groundRow * TILE;
+    if (level.lava) {
+      const depth = (level.heightTiles - level.groundRow) * TILE + 60;
+      const lava = scene.add.tileSprite(x0, top + 30, w, depth - 30, 'lava').setOrigin(0, 0).setDepth(DEPTH.decorBack - 5);
+      scene.tweens.add({ targets: lava, tilePositionX: TILE * 4, duration: 6000, repeat: -1 });
+      const glow = scene.add.rectangle(x0, top + 24, w, 14, 0xffd84a, 0.9).setOrigin(0, 0).setDepth(DEPTH.decorBack - 4);
+      scene.tweens.add({ targets: glow, alpha: 0.5, duration: 700, yoyo: true, repeat: -1 });
+      continue;
+    }
     scene.add
       .image(x0, top, 'pit-fill')
       .setOrigin(0, 0)

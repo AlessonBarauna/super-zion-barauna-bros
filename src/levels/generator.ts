@@ -615,6 +615,7 @@ export function generateLevel(world: number, stage: number): LevelData {
     theme: info.theme,
     widthTiles,
     mainWidthTiles: mainWidth,
+    ...(world === 6 || world === 8 ? { lava: true } : {}),
     heightTiles: HEIGHT,
     groundRow: GROUND_ROW,
     timeLimit: 320 + Math.round(widthTiles * 0.5),
@@ -656,6 +657,10 @@ export function generateBossArena(world: number): LevelData {
   const W = 24;
   const walls: BlockSpec[] = [];
   for (let y = 0; y < GROUND_ROW; y++) walls.push({ kind: 'stone', x: 0, y }, { kind: 'stone', x: W - 1, y });
+  // A partir do mundo 2 a arena é um castelo: ponte de tábuas sobre a lava, que desaba sob o chefão derrotado.
+  const castle = world >= 2;
+  const BRIDGE = { from: 7, to: 16 };
+  if (castle) for (let x = BRIDGE.from; x <= BRIDGE.to; x++) walls.push({ kind: 'stone', x, y: GROUND_ROW });
   return {
     id: `${world}-4`,
     name: `Covil do ${boss.charAt(0).toUpperCase()}${boss.slice(1)}`,
@@ -666,7 +671,8 @@ export function generateBossArena(world: number): LevelData {
     groundRow: GROUND_ROW,
     timeLimit: 240,
     spawn: { x: 3, y: 8 },
-    ground: [{ from: 0, to: W - 1 }],
+    ground: castle ? [{ from: 0, to: BRIDGE.from - 1 }, { from: BRIDGE.to + 1, to: W - 1 }] : [{ from: 0, to: W - 1 }],
+    ...(castle ? { lava: true, bossBridge: BRIDGE } : {}),
     platforms: [
       { x: 5, y: 6, w: 3 },
       { x: 16, y: 6, w: 3 },
