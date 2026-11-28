@@ -13,7 +13,8 @@ export interface GroundSegment {
 export type BlockKind = 'brick' | 'surprise' | 'stone';
 
 /** O que um bloco surpresa entrega (padrão: moeda). */
-export type BlockReward = 'coin' | 'flor-de-fogo' | 'heart' | 'grow' | 'estrela' | 'asas';
+/** 'moedas': bloco que dá várias moedas enquanto se bate nele. 'vida': vida extra (1UP). */
+export type BlockReward = 'coin' | 'flor-de-fogo' | 'heart' | 'grow' | 'estrela' | 'asas' | 'moedas' | 'vida';
 
 export interface BlockSpec extends TilePoint {
   kind: BlockKind;
@@ -113,6 +114,10 @@ export interface LevelData {
   enemies: EnemySpec[];
   spikes: TilePoint[];
   checkpoints: TilePoint[];
+  /** Blocos escondidos: invisíveis até serem batidos por baixo. */
+  hidden?: BlockSpec[];
+  /** Trampolins de mola: lançam o jogador bem alto. Ficam em cima do chão. */
+  springs?: TilePoint[];
   goal: TilePoint;
   /** Arena de chefão: a meta só aparece quando o chefão é derrotado. */
   boss?: BossSpec;

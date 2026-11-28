@@ -86,7 +86,8 @@ type ChunkKind =
   | 'mario-pipes'
   | 'mario-pit'
   | 'mario-stairs-pit'
-  | 'mario-cluster';
+  | 'mario-cluster'
+  | 'mario-spring';
 
 /**
  * Personalidade de cada mundo: quantos trechos de cada tipo entram no sorteio.
@@ -94,13 +95,13 @@ type ChunkKind =
  * o deserto tem vãos largos, as engrenagens têm pontes encadeadas, o abismo mistura tudo.
  */
 const WORLD_MIX: Record<number, Partial<Record<ChunkKind, number>>> = {
-  1: { flat: 1, gap: 2, platforms: 3, spikes: 2, stairs: 2, pipes: 2, 'hop-garden': 2, tower: 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  2: { flat: 1, gap: 1, platforms: 2, spikes: 2, stairs: 1, pipes: 1, 'spike-pit': 3, flyers: 2, gauntlet: 1, 'bat-sky': 2, tower: 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  3: { flat: 1, gap: 3, platforms: 1, bridge: 3, 'double-gap': 3, pyramid: 1, spikes: 1, lifts: 2, 'tatu-run': 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  4: { flat: 1, stairs: 2, pyramid: 3, gauntlet: 2, platforms: 2, 'spike-pit': 1, gap: 1, flyers: 1, tower: 2, 'tatu-run': 2, 'bat-sky': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  5: { flat: 1, 'spike-field': 3, gauntlet: 2, flyers: 2, platforms: 2, gap: 1, pipes: 1, 'spike-pit': 1, lifts: 2, 'bat-sky': 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  6: { flat: 1, 'bridge-chain': 3, 'double-gap': 2, bridge: 2, 'spike-field': 1, gauntlet: 1, pyramid: 1, lifts: 3, 'tatu-run': 2, tower: 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
-  7: { flat: 1, 'double-gap': 3, 'bridge-chain': 2, flyers: 3, platforms: 2, gap: 2, 'bat-sky': 3, lifts: 2, tower: 2, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2 },
+  1: { flat: 1, gap: 2, platforms: 3, spikes: 2, stairs: 2, pipes: 2, 'hop-garden': 2, tower: 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  2: { flat: 1, gap: 1, platforms: 2, spikes: 2, stairs: 1, pipes: 1, 'spike-pit': 3, flyers: 2, gauntlet: 1, 'bat-sky': 2, tower: 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  3: { flat: 1, gap: 3, platforms: 1, bridge: 3, 'double-gap': 3, pyramid: 1, spikes: 1, lifts: 2, 'tatu-run': 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  4: { flat: 1, stairs: 2, pyramid: 3, gauntlet: 2, platforms: 2, 'spike-pit': 1, gap: 1, flyers: 1, tower: 2, 'tatu-run': 2, 'bat-sky': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  5: { flat: 1, 'spike-field': 3, gauntlet: 2, flyers: 2, platforms: 2, gap: 1, pipes: 1, 'spike-pit': 1, lifts: 2, 'bat-sky': 2, 'hop-garden': 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  6: { flat: 1, 'bridge-chain': 3, 'double-gap': 2, bridge: 2, 'spike-field': 1, gauntlet: 1, pyramid: 1, lifts: 3, 'tatu-run': 2, tower: 1, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
+  7: { flat: 1, 'double-gap': 3, 'bridge-chain': 2, flyers: 3, platforms: 2, gap: 2, 'bat-sky': 3, lifts: 2, tower: 2, 'mario-blocks': 2, 'mario-pipes': 2, 'mario-pit': 3, 'mario-stairs-pit': 2, 'mario-cluster': 2, 'mario-spring': 2 },
   8: { gauntlet: 3, 'spike-field': 2, 'spike-pit': 2, 'double-gap': 2, 'bridge-chain': 2, flyers: 2, pyramid: 1, platforms: 1, 'tatu-run': 3, 'bat-sky': 2, lifts: 3, tower: 2 },
 };
 
@@ -123,6 +124,8 @@ export function generateLevel(world: number, stage: number): LevelData {
   if (rand() < 0.5) blocks.push({ kind: 'surprise', x: 8, y: introRow - 3, reward: 'coin' });
   const enemies: EnemySpec[] = [];
   const spikes: TilePoint[] = [];
+  const hidden: BlockSpec[] = [];
+  const springs: TilePoint[] = [];
   const pipes: PipeSpec[] = [];
   const doors: DoorSpec[] = [];
   /** Atalhos para as salas secretas: preenchidos quando os trechos de cano/porta são criados. */
@@ -302,7 +305,7 @@ export function generateLevel(world: number, stage: number): LevelData {
       flatSpans.push({ from: start, to: start + 2 });
       blocks.push(
         { kind: 'brick', x: start + 4, y: 5 },
-        { kind: 'surprise', x: start + 5, y: 5, reward: 'coin' },
+        { kind: 'surprise', x: start + 5, y: 5, reward: 'moedas' },
         { kind: 'brick', x: start + 6, y: 5 },
         { kind: 'surprise', x: start + 7, y: 5, reward: bonusReward(rand()) },
         { kind: 'brick', x: start + 8, y: 5 },
@@ -310,6 +313,8 @@ export function generateLevel(world: number, stage: number): LevelData {
       );
       for (const dx of [4, 8, 11, 14]) enemies.push({ kind: pick(groundPool), x: start + dx, y: 8 });
       coins.push(...line(start + 4, start + 8, 4));
+      // Às vezes há um bloco escondido com vida extra no caminho (bata de baixo para revelar).
+      if (rand() < 0.5) hidden.push({ kind: 'surprise', x: start + 13, y: 6, reward: 'vida' });
       x = start + len;
     } else if (kind === 'mario-pipes') {
       // Canos de alturas diferentes em fila, com bicho no vão entre eles: pulos precisos e ritmo.
@@ -359,6 +364,17 @@ export function generateLevel(world: number, stage: number): LevelData {
       for (const dx of [6, 7, 10, 12]) enemies.push({ kind: pick(groundPool), x: start + dx, y: 8 });
       if (world >= 2) enemies.push({ kind: 'corvo-umbral', x: start + 9, y: 4 });
       coins.push(...line(start + 3, start + 4, 8));
+      x = start + len;
+    } else if (kind === 'mario-spring') {
+      // Trampolim de mola lança o jogador até uma plataforma alta cheia de moedas e um bloco de várias moedas.
+      const len = 18;
+      ground.push({ from: start, to: start + len - 1 });
+      flatSpans.push({ from: start, to: start + 2 });
+      springs.push({ x: start + 5, y: 8 });
+      platforms.push({ x: start + 9, y: 3, w: 4 });
+      blocks.push({ kind: 'surprise', x: start + 10, y: 0, reward: 'moedas' });
+      coins.push(...line(start + 9, start + 12, 2));
+      enemies.push({ kind: pick(groundPool), x: start + 12, y: 8 }, { kind: pick(groundPool), x: start + 15, y: 8 });
       x = start + len;
     } else if (kind === 'flyers') {
       // Terreno limpo, mas o céu está cheio de corvos em alturas diferentes.
@@ -553,6 +569,8 @@ export function generateLevel(world: number, stage: number): LevelData {
     spikes,
     checkpoints,
     goal: { x: goalX, y: 8 },
+    hidden,
+    springs,
   };
 }
 

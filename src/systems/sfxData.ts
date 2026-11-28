@@ -1,6 +1,6 @@
 /** Receitas dos efeitos sonoros (sem Phaser, para poder testar em Node). */
 
-export type SfxName = 'jump' | 'coin' | 'stomp' | 'hurt' | 'bump' | 'checkpoint' | 'powerup' | 'fire' | 'break' | 'life' | 'win' | 'death' | 'land' | 'airjump' | 'grow' | 'warp' | 'warn' | 'orb' | 'rock' | 'quake' | 'immune' | 'bossdown' | 'star' | 'wing' | 'flame';
+export type SfxName = 'jump' | 'coin' | 'stomp' | 'hurt' | 'bump' | 'checkpoint' | 'powerup' | 'fire' | 'break' | 'life' | 'win' | 'death' | 'land' | 'airjump' | 'grow' | 'warp' | 'warn' | 'orb' | 'rock' | 'quake' | 'immune' | 'bossdown' | 'star' | 'wing' | 'flame' | 'spring' | 'combo';
 
 export interface Tone {
   from: number;
@@ -52,6 +52,10 @@ export const SOUNDS: Record<SfxName, Tone[]> = {
   death: [{ from: 420, to: 60, dur: 0.7, type: 'sawtooth', vol: 0.5 }],
   // Pulo duplo: mais agudo e curto que o primeiro pulo.
   airjump: [{ from: 560, to: 1120, dur: 0.12, type: 'square', vol: 0.4 }],
+  // Trampolim: boing subindo.
+  spring: [{ from: 260, to: 980, dur: 0.22, type: 'sine', vol: 0.5 }],
+  // Combo de pisões: ding agudo.
+  combo: [{ from: 1320, to: 1760, dur: 0.1, type: 'square', vol: 0.3 }],
   // Asas: batida suave e aguda.
   wing: [{ from: 420, to: 760, dur: 0.1, type: 'triangle', vol: 0.4 }],
   // Estrela: arpejo brilhante subindo.
