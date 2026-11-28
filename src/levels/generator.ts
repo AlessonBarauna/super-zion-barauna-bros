@@ -198,7 +198,7 @@ export function generateLevel(world: number, stage: number): LevelData {
       ground.push({ from: start, to: start + len - 1 });
       flatSpans.push({ from: start, to: start + len - 1 });
       const h1 = 2 + Math.floor(rand() * 2);
-      pipes.push({ x: start + 3, h: h1 }, { x: start + 9, h: 2 });
+      pipes.push({ x: start + 3, h: h1 }, { x: start + 9, h: 2, ...(stage >= 2 || world >= 2 ? { plant: true } : {}) });
       coins.push({ x: start + 3, y: 8 - h1 }, { x: start + 4, y: 8 - h1 }, { x: start + 9, y: 6 }, { x: start + 10, y: 6 });
       x = start + len;
     } else if (kind === 'warp-pipe') {
@@ -322,7 +322,9 @@ export function generateLevel(world: number, stage: number): LevelData {
       ground.push({ from: start, to: start + len - 1 });
       flatSpans.push({ from: start, to: start + 2 });
       for (const [dx, h] of [[4, 2], [10, 3], [16, 2 + (rand() < 0.5 ? 1 : 0)], [22, 3]] as Array<[number, number]>) {
-        pipes.push({ x: start + dx, h });
+        // Plantas Carnívoras em dois dos canos (menos na primeira fase do jogo, para dar tempo de aprender).
+        const plant = !(world === 1 && stage === 1) && (dx === 10 || dx === 22);
+        pipes.push({ x: start + dx, h, ...(plant ? { plant: true } : {}) });
         coins.push({ x: start + dx, y: 8 - h }, { x: start + dx + 1, y: 8 - h });
       }
       for (const dx of [7, 13, 19]) enemies.push({ kind: pick(groundPool), x: start + dx, y: 8 });

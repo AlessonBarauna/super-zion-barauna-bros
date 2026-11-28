@@ -48,6 +48,8 @@ export interface PipeSpec {
   h: number;
   /** Destino ao entrar: bloco onde o jogador reaparece em pé. */
   to?: TilePoint;
+  /** Planta Carnívora que sobe e desce neste cano (não vale em cano de entrada). */
+  plant?: boolean;
 }
 
 /** Porta de casa (ou de saída de uma sala): entrar com ↓. */
@@ -67,7 +69,7 @@ export interface RoomSpec {
   kind: 'caverna' | 'casa';
 }
 
-export type EnemyKind = 'cogumelo-sombrio' | 'corvo-umbral' | 'ourico-cristal' | 'besouro-saltador' | 'tatu-couracado' | 'morcego-cristal';
+export type EnemyKind = 'planta-carnivora' | 'cogumelo-sombrio' | 'corvo-umbral' | 'ourico-cristal' | 'besouro-saltador' | 'tatu-couracado' | 'morcego-cristal';
 
 /** Inimigos que voam: não precisam de chão embaixo. */
 export const FLYING_ENEMIES: readonly EnemyKind[] = ['corvo-umbral', 'morcego-cristal'];

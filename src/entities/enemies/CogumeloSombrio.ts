@@ -5,6 +5,7 @@ import { BESOURO_BODY, BESOURO_FRAME, TATU_BODY, TATU_FRAME } from '../../art/ne
 import { DEPTH, PX, TILE } from '../../game/constants';
 import type { TileGrid } from '../../levels/TileGrid';
 import type { EnemyKind } from '../../levels/types';
+import { SHELL_GRACE_MS, SHELL_SPEED, type ShellMode } from '../../systems/shell';
 import { stepWalker, type WalkerState } from '../../systems/walkerAI';
 
 const ACTIVATION_RANGE = 1100;
@@ -25,6 +26,8 @@ export interface WalkerConfig {
   hop?: { every: number; vy: number };
   /** Textura ao ser esmagado (só para quem pode ser pisado). */
   squashTexture?: string;
+  /** Ao ser pisado vira casco chutável (em vez de morrer). */
+  shell?: { idle: string; slide: string };
 }
 
 const COGUMELO_CONFIG: WalkerConfig = {
@@ -59,6 +62,7 @@ export const BESOURO_CONFIG: WalkerConfig = {
   speedMul: 1.25,
   hop: { every: 1.5, vy: 560 },
   squashTexture: 'besouro-squash',
+  shell: { idle: 'besouro-casco', slide: 'besouro-casco-slide' },
 };
 
 export const TATU_CONFIG: WalkerConfig = {
@@ -79,6 +83,11 @@ export class CogumeloSombrio extends Phaser.Physics.Arcade.Sprite {
   private readonly config: WalkerConfig;
   private ai: WalkerState = { dir: -1, mode: 'patrol' };
   private hopTimer = 0.6;
+  private shellMode: ShellMode = 'walk';
+  private slideDir: 1 | -1 = 1;
+  private graceUntil = 0;
+  /** Vítimas derrubadas na deslizada atual (para pontuar crescente). */
+  victims = 0;
 
   constructor(scene: Phaser.Scene, x: number, bottomY: number, config: WalkerConfig = COGUMELO_CONFIG) {
     super(scene, x, 0, config.texture);
@@ -100,6 +109,47 @@ export class CogumeloSombrio extends Phaser.Physics.Arcade.Sprite {
     return this.body as Phaser.Physics.Arcade.Body;
   }
 
+  get hasShell(): boolean {
+    return this.config.shell !== undefined;
+  }
+
+  get shell(): ShellMode {
+    return this.shellMode;
+  }
+
+  get isSlidingShell(): boolean {
+    return this.shellMode === 'slide';
+  }
+
+  /** A folga logo após o chute, em que o casco não machuca quem chutou. */
+  inKickGrace(now: number): boolean {
+    return now < this.graceUntil;
+  }
+
+  /** Vira casco parado (pisado). */
+  toIdleShell(): void {
+    const cfg = this.config.shell;
+    if (!cfg) return;
+    this.shellMode = 'idle';
+    this.victims = 0;
+    this.anims.stop();
+    this.setAngle(0);
+    this.setTexture(cfg.idle);
+    this.arcadeBody.setVelocityX(0);
+  }
+
+  /** Chuta o casco na direção `dir`. */
+  kick(dir: 1 | -1, now: number): void {
+    const cfg = this.config.shell;
+    if (!cfg) return;
+    this.shellMode = 'slide';
+    this.slideDir = dir;
+    this.victims = 0;
+    this.graceUntil = now + SHELL_GRACE_MS;
+    this.setTexture(cfg.slide);
+    this.arcadeBody.setVelocityX(dir * SHELL_SPEED * PX);
+  }
+
   get mode(): string {
     return this.ai.mode;
   }
@@ -111,6 +161,16 @@ export class CogumeloSombrio extends Phaser.Physics.Arcade.Sprite {
     if (this.y > grid.level.heightTiles * TILE + 300) return false;
     if (Math.abs(this.x - cameraCenterX) > ACTIVATION_RANGE) {
       body.setVelocityX(0);
+      return true;
+    }
+
+    if (this.shellMode !== 'walk') {
+      if (this.shellMode === 'idle') body.setVelocityX(0);
+      else {
+        if (body.blocked.left) this.slideDir = 1;
+        else if (body.blocked.right) this.slideDir = -1;
+        body.setVelocityX(this.slideDir * SHELL_SPEED * PX);
+      }
       return true;
     }
 
