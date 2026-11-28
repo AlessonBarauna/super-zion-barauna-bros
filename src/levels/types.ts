@@ -66,7 +66,7 @@ export interface RoomSpec {
   /** Coluna inicial e largura em blocos. */
   x: number;
   w: number;
-  kind: 'caverna' | 'casa';
+  kind: 'caverna' | 'casa' | 'ceu';
 }
 
 /** Barra de fogo giratória presa a um bloco de pedra em (x, y). `speed` em rad/s. */
@@ -142,6 +142,8 @@ export interface LevelData {
   hidden?: BlockSpec[];
   /** Trampolins de mola: lançam o jogador bem alto. Ficam em cima do chão. */
   springs?: TilePoint[];
+  /** Fase de mar: o jogador nada (braçadas) em vez de pular. */
+  water?: boolean;
   /** Poços com lava em vez de abismo escuro (castelos). */
   lava?: boolean;
   /** Ponte do chefão sobre a lava: faixa de colunas de `blocks` na linha do chão que desaba sob o chefão derrotado. */

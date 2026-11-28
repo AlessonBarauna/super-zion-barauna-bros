@@ -148,3 +148,14 @@ describe('animação derivada', () => {
     expect(deriveAnimation({ ...base, hurt: true, vx: P.runSpeed }, P)).toBe('hurt');
   });
 });
+
+describe('física de nado', () => {
+  it('queda lenta, gravidade fraca e braçadas ilimitadas', async () => {
+    const { waterParams, ZION_PARAMS } = await import('../src/systems/movement');
+    const w = waterParams(ZION_PARAMS);
+    expect(w.gravity).toBeLessThan(ZION_PARAMS.gravity * 0.4);
+    expect(w.maxFallSpeed).toBeLessThan(ZION_PARAMS.maxFallSpeed * 0.4);
+    expect(w.airJumps).toBeGreaterThan(50);
+    expect(w.jumpVelocity).toBeLessThan(ZION_PARAMS.jumpVelocity);
+  });
+});

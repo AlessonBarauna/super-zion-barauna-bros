@@ -10,6 +10,9 @@ import { FLYING_ENEMIES, type BlockReward, type CannonSpec, type FireBarSpec, ty
  */
 
 export const GROUND_ROW = 9;
+
+/** Fases de mar (nado): uma por trecho do jogo. */
+export const WATER_LEVELS: readonly string[] = ['2-3', '5-2', '8-3'];
 const HEIGHT = 12;
 
 export interface WorldInfo {
@@ -544,7 +547,8 @@ export function generateLevel(world: number, stage: number): LevelData {
     const back = slot.kind === 'cano' && exitPipe ? { x: exitPipe.x, y: GROUND_ROW - exitPipe.h - 1 } : { x: slot.exitX, y: 8 };
     const grow: BlockReward = rand() < 0.5 ? 'flor-de-fogo' : 'heart';
     const seq = (world - 1) * 3 + (stage - 1);
-    const kit = slot.kind === 'cano' ? caveRoom(roomX, back, seq) : houseRoom(roomX, back, grow, seq);
+    const sky = world === 7 || seq % 3 === 2;
+    const kit = slot.kind === 'cano' ? caveRoom(roomX, back, seq, sky ? 'ceu' : 'caverna') : houseRoom(roomX, back, grow, seq);
     roomKits.push(kit);
     rooms.push(kit.room);
     const entry = roomEntry(kit.room);
@@ -616,6 +620,7 @@ export function generateLevel(world: number, stage: number): LevelData {
     widthTiles,
     mainWidthTiles: mainWidth,
     ...(world === 6 || world === 8 ? { lava: true } : {}),
+    ...(WATER_LEVELS.includes(`${world}-${stage}`) ? { water: true } : {}),
     heightTiles: HEIGHT,
     groundRow: GROUND_ROW,
     timeLimit: 320 + Math.round(widthTiles * 0.5),

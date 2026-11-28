@@ -113,6 +113,27 @@ export const BASE_BARA_PARAMS: MovementParams = {
   jumpVelocity: 900,
 };
 
+/**
+ * Fases de mar: gravidade fraca, queda lenta e "braçada" infinita (cada toque no pulo dá um impulso
+ * para cima, sem limite de pulos no ar). O personagem fica mais lento na água.
+ */
+export function waterParams(p: MovementParams): MovementParams {
+  return {
+    ...p,
+    walkSpeed: p.walkSpeed * 0.8,
+    runSpeed: p.runSpeed * 0.8,
+    airAccel: p.airAccel * 0.8,
+    airDecel: p.airDecel * 0.55,
+    jumpVelocity: p.jumpVelocity * 0.62,
+    gravity: p.gravity * 0.3,
+    fallGravityScale: 1,
+    jumpCutScale: 1,
+    maxFallSpeed: p.maxFallSpeed * 0.28,
+    airJumps: 999,
+    airJumpScale: 1,
+  };
+}
+
 export const BARA_PARAMS: MovementParams = scaleMovementParams(BASE_BARA_PARAMS, PX);
 
 export const NEUTRAL_INPUT: MovementInput = {

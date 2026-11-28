@@ -49,3 +49,19 @@ export function suggestedLevel(save: SaveData): string {
   }
   return '8-4';
 }
+
+/** Posição (px) de cada fase no mapa estilo Mario: trilha em serpentina — mundos 1–4 na linha de cima, 5–8 voltando por baixo. */
+export const MAP_BLOCK_W = 312;
+export const MAP_TOP = 130;
+export const MAP_ROW_H = 280;
+
+export function mapNodePosition(world: number, stage: number): { x: number; y: number } {
+  const i = world - 1;
+  const row = i < 4 ? 0 : 1;
+  const col = row === 0 ? i : 7 - i;
+  const x0 = 30 + col * MAP_BLOCK_W;
+  const k = stage - 1;
+  const x = row === 0 ? x0 + 40 + k * 66 : x0 + 252 - k * 66;
+  const y = MAP_TOP + row * MAP_ROW_H + 130 + (k % 2 === 0 ? 22 : -22);
+  return { x, y };
+}

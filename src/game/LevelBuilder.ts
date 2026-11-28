@@ -327,8 +327,8 @@ function buildRooms(scene: Phaser.Scene, level: LevelData): void {
     const w = room.w * TILE;
     const h = level.heightTiles * TILE;
     const g = scene.add.graphics().setDepth(DEPTH.decorBack - 8);
-    const top = room.kind === 'caverna' ? 0x16253a : 0x3b2a22;
-    const bottom = room.kind === 'caverna' ? 0x0b1420 : 0x24180f;
+    const top = room.kind === 'ceu' ? 0x4fb4f5 : room.kind === 'caverna' ? 0x16253a : 0x3b2a22;
+    const bottom = room.kind === 'ceu' ? 0xd5f1ff : room.kind === 'caverna' ? 0x0b1420 : 0x24180f;
     // Faixas em degradê (o renderer Canvas não suporta fillGradientStyle).
     const bands = 18;
     for (let i = 0; i < bands; i++) {
@@ -341,7 +341,11 @@ function buildRooms(scene: Phaser.Scene, level: LevelData): void {
     for (let i = 0; i < 28; i++) {
       const sx = x + rnd() * w;
       const sy = rnd() * (level.groundRow * TILE - 40);
-      if (room.kind === 'caverna') {
+      if (room.kind === 'ceu') {
+        const cw = 60 + rnd() * 90;
+        g.fillStyle(0xffffff, 0.55 + rnd() * 0.3);
+        g.fillEllipse(sx, sy, cw, cw * 0.38).fillEllipse(sx - cw * 0.28, sy + 6, cw * 0.55, cw * 0.3).fillEllipse(sx + cw * 0.3, sy + 8, cw * 0.5, cw * 0.28);
+      } else if (room.kind === 'caverna') {
         g.fillStyle(0x8fe3f5, 0.25 + rnd() * 0.3).fillCircle(sx, sy, 2 + rnd() * 3);
       } else {
         g.fillStyle(0x000000, 0.1).fillRect(sx, 0, 3, level.groundRow * TILE);

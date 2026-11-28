@@ -9,6 +9,7 @@ import {
   nextCrouch,
   NEUTRAL_INPUT,
   stepMovement,
+  waterParams,
   type MovementState,
   type PlayerAnimation,
 } from '../../systems/movement';
@@ -37,6 +38,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   activeShots = 0;
   dead = false;
   locked = false;
+  /** Fase de mar: usa a física de nado. */
+  swimming = false;
   victory = false;
 
   private mv: MovementState = createMovementState();
@@ -195,12 +198,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.emit('fire' satisfies PlayerEvent);
     }
     const onGround = this.onGround;
-    const s = stepMovement(this.mv, input, dt, this.def.params, onGround, body.velocity.x, body.velocity.y, this.timed.has('asas'));
+    const params = this.swimming ? waterParams(this.def.params) : this.def.params;
+    const s = stepMovement(this.mv, input, dt, params, onGround, body.velocity.x, body.velocity.y, this.timed.has('asas'));
     this.mv = s;
 
     if (this.stunTimer <= 0) body.setVelocityX(s.vx);
     body.setVelocityY(s.vy);
-    body.setGravityY(this.def.params.gravity * (s.gravityScale - 1));
+    body.setGravityY(params.gravity * (s.gravityScale - 1));
 
     if (s.justJumped) this.emit('jump' satisfies PlayerEvent);
     if (s.justAirJumped) this.emit('airjump' satisfies PlayerEvent);

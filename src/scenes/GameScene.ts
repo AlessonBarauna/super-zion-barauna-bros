@@ -152,6 +152,17 @@ export class GameScene extends Phaser.Scene {
 
     const theme = worldInfo(this.level.world);
     this.bg = new ParallaxBackground(this, layersForTheme(this.level.theme));
+    if (this.level.water) {
+      this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1d7fd6, 0.3).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.fx + 5);
+      this.time.addEvent({
+        delay: 450,
+        loop: true,
+        callback: () => {
+          const cam = this.cameras.main;
+          this.bubbles(cam.scrollX + Phaser.Math.Between(40, GAME_WIDTH - 40), cam.scrollY + GAME_HEIGHT - 20);
+        },
+      });
+    }
     this.bg.setTint(theme.bgTint);
     this.built = buildLevel(this, this.level, this.grid);
     this.checkpoint = { ...this.built.spawn };
@@ -204,8 +215,13 @@ export class GameScene extends Phaser.Scene {
         this.sfx.play('jump');
         this.puff(player.x, player.arcadeBody.bottom, 3);
       });
+      player.swimming = this.level.water === true;
       player.on('airjump', () => {
-        this.sfx.play('airjump');
+        this.sfx.play(player.swimming ? 'jump' : 'airjump');
+        if (player.swimming) {
+          this.bubbles(player.x, player.y - 10);
+          return;
+        }
         this.puff(player.x, player.arcadeBody.bottom, 5);
         this.sparkEmitter.explode(4, player.x, player.arcadeBody.bottom);
       });
@@ -977,6 +993,14 @@ export class GameScene extends Phaser.Scene {
       this.tweens.add({ targets: this.built.goalVisuals, alpha: 1, duration: 600 });
       this.sparkEmitter.explode(30, this.built.goalZone.x, this.built.goalZone.y);
     });
+  }
+
+  /** Bolhas de nado: pequenos círculos que sobem e somem. */
+  private bubbles(x: number, y: number): void {
+    for (let i = 0; i < 4; i++) {
+      const b = this.add.circle(x + Phaser.Math.Between(-14, 14), y + Phaser.Math.Between(-8, 8), Phaser.Math.Between(3, 6), 0xdff6ff, 0.75).setStrokeStyle(2, 0xffffff, 0.9).setDepth(DEPTH.fx);
+      this.tweens.add({ targets: b, y: b.y - Phaser.Math.Between(50, 110), alpha: 0, duration: Phaser.Math.Between(500, 900), onComplete: () => b.destroy() });
+    }
   }
 
   /** Ponte do chefão: as tábuas sob ele (e uma de cada lado) despencam na lava, uma após a outra. */
